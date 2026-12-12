@@ -68,6 +68,12 @@ Un seul service, une seule commande de build.
 4. Contrôle : `https://<service>.onrender.com/api/v1/health` doit répondre
    `200` avec `"database": "up"`.
 
+Le Blueprint est gratuit, comme le service : `render.yaml` utilise `plan: free`.
+Deux limites du plan gratuit : le site s'endort après 15 minutes sans visite, et
+il n'y a pas de disque, donc les justificatifs envoyés sont perdus au
+redéploiement. Pour les garder, passer au plan Starter (environ 7 $/mois) et
+décommenter le bloc `disk` de `render.yaml`.
+
 Détails et dépannage : [`DEPLOIEMENT_RENDER.md`](DEPLOIEMENT_RENDER.md).
 
 ## Commandes utiles

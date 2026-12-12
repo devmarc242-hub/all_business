@@ -59,7 +59,11 @@ La migration automatique a été retirée — elle écraserait le schéma déjà
 
 1. Render → **New → Blueprint**, sélectionner le dépôt.
 2. Renseigner les variables marquées `sync: false` (voir tableau §4).
-3. Le blueprint crée le service web, le disque persistant et le health check.
+3. Le blueprint crée le service web (plan gratuit) et le health check.
+
+Le Blueprint lui-même est gratuit. C'est la ligne `plan:` de `render.yaml` qui
+détermine le prix : `free` (gratuit) ou `starter` (environ 7 $/mois, seul plan qui
+accepte un disque persistant).
 
 ### Option B — Service manuel
 
@@ -71,7 +75,8 @@ La migration automatique a été retirée — elle écraserait le schéma déjà
 | Build Command | `npm run setup && npm run build` |
 | Start Command | `npm start` |
 | Health Check Path | `/api/v1/health` |
-| Disk | montage `/var/data`, 5 Go (stockage des justificatifs) |
+| Instance Type | `Free` (gratuit) |
+| Disk | aucun en gratuit. Avec le plan Starter : montage `/var/data`, 5 Go |
 
 Détail des commandes :
 
@@ -96,7 +101,7 @@ Détail des commandes :
 | `DATABASE_URL` | `postgresql://postgres.xxx:motdepasse@aws-0-eu-west-1.pooler.supabase.com:5432/postgres` | Chaîne de connexion PostgreSQL (Supabase) |
 | `DB_SSL` | `true` | TLS exigé par Supabase |
 | `JWT_SECRET` | `openssl rand -hex 32` | 32 caractères minimum, sinon refus au démarrage |
-| `STORAGE_DIR` | `/var/data/storage` | Disque persistant (KYC, preuves, avatars) |
+| `STORAGE_DIR` | `./storage` (gratuit) ou `/var/data/storage` (plan Starter + disque) | Stockage des justificatifs |
 | `MTN_WEBHOOK_SECRET` | *(secret HMAC)* | Webhook MTN (requis pour encaisser) |
 | `AIRTEL_WEBHOOK_SECRET` | *(secret HMAC)* | Webhook Airtel (requis pour encaisser) |
 

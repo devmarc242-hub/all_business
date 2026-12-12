@@ -11,7 +11,12 @@ services:
   - type: web
     name: all-business
     runtime: node
-    plan: starter
+    # Plan gratuit : aucun paiement. Le service s'endort après 15 minutes sans
+    # visite et se réveille en ~50 secondes au premier appel.
+    # Limite du plan gratuit : pas de disque. Les justificatifs envoyés (KYC,
+    # preuves, avatars) sont perdus au redéploiement. Pour les garder : passer
+    # au plan Starter (~7 $/mois) et décommenter le bloc `disk` plus bas.
+    plan: free
     region: frankfurt
     branch: main
     buildCommand: npm run setup && npm run build
@@ -19,12 +24,11 @@ services:
     healthCheckPath: /api/v1/health
     autoDeploy: true
 
-    # Stockage privé des justificatifs (KYC, preuves, avatars). Sans disque,
-    # les fichiers sont perdus à chaque déploiement.
-    disk:
-      name: all-business-storage
-      mountPath: /var/data
-      sizeGB: 5
+    # À activer seulement avec le plan Starter :
+    # disk:
+    #   name: all-business-storage
+    #   mountPath: /var/data
+    #   sizeGB: 5
 
     envVars:
       - key: NODE_ENV
@@ -55,9 +59,9 @@ services:
       - key: AIRTEL_WEBHOOK_SECRET
         generateValue: true
 
-      # Stockage persistant (disque monté ci-dessus).
+      # Stockage des justificatifs. Avec le disque Starter : /var/data/storage.
       - key: STORAGE_DIR
-        value: /var/data/storage
+        value: ./storage
 
       # Règles métier par défaut.
       - key: DEFAULT_COMMISSION_RATE_PCT
