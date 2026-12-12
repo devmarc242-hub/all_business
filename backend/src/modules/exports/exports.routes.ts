@@ -5,10 +5,10 @@
 // le périmètre de données de l'acteur (own vs all, mêmes règles que les listes).
 import { Router } from 'express';
 import type { Response } from 'express';
-import type { RowDataPacket } from 'mysql2';
 import { authenticate } from '../../common/middlewares/authenticate.middleware.js';
 import { requirePermission } from '../../common/middlewares/authorize.middleware.js';
-import { query } from '../../config/database.js';
+// Type de ligne fourni par le pool PostgreSQL (même usage que mysql2).
+import { query, type RowDataPacket } from '../../config/database.js';
 import { renderTablePdf, renderTableXlsx, type ExportTable } from './exports.render.js';
 
 type Actor = {
