@@ -11,6 +11,9 @@ storage/
 *.log
 # Vidéos de démonstration (volumineuses, inutiles au déploiement)
 *.mp4
+# Jeton GitHub temporaire (jamais versionné)
+gh-token.txt
+*.token
 # Clé API Render locale (jamais versionnée)
 .render-api-key
 .env
