@@ -54,7 +54,7 @@ export async function findUserByIdentifier(identifier: string): Promise<UserAuth
      WHERE email = ? OR phone IN (${placeholders})
      ORDER BY CASE WHEN email = ? THEN 0 ELSE 1 END
      LIMIT 1`,
-    [identifier, ...candidates, identifier, ...candidates],
+    [identifier, ...candidates, identifier],
   );
 }
 

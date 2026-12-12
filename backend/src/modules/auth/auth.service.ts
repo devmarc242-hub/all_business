@@ -224,9 +224,9 @@ export async function login(
   await execute(
     null,
     `INSERT INTO user_operations (user_id, action, label, entity_type, entity_id, details)
-     VALUES (?, 'auth.login', 'Connexion', 'user', ?, JSON_OBJECT('accountType', ?, 'ip', ?))`
+     VALUES (?, 'auth.login', 'Connexion', 'user', ?, ?::jsonb)`
     ,
-    [user.id, user.public_id, user.account_type, meta.ip ?? null],
+    [user.id, user.public_id, JSON.stringify({ accountType: user.account_type, ip: meta.ip ?? null })],
   );
 
   return {
@@ -342,9 +342,9 @@ export async function loginWithGoogle(
   await execute(
     null,
     `INSERT INTO user_operations (user_id, action, label, entity_type, entity_id, details)
-     VALUES (?, 'auth.login', 'Connexion', 'user', ?, JSON_OBJECT('accountType', ?, 'ip', ?))`
+     VALUES (?, 'auth.login', 'Connexion', 'user', ?, ?::jsonb)`
     ,
-    [user.id, user.public_id, user.account_type, meta.ip ?? null],
+    [user.id, user.public_id, JSON.stringify({ accountType: user.account_type, ip: meta.ip ?? null })],
   );
 
   return {
