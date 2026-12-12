@@ -32,12 +32,9 @@ services:
       - key: NODE_VERSION
         value: "22"
 
-      # URL publique du service. Laisser vide : Render fournit RENDER_EXTERNAL_URL
-      # et l'application s'en sert automatiquement.
-      - key: PUBLIC_APP_URL
-        sync: false
-      - key: CORS_ORIGIN
-        sync: false
+      # PUBLIC_APP_URL et CORS_ORIGIN ne sont pas déclarées ici : Render fournit
+      # RENDER_EXTERNAL_URL et l'application s'en sert automatiquement. Rien à
+      # saisir, et un futur changement de domaine suit tout seul.
 
       # Base PostgreSQL Supabase : Project Settings → Database → Connection string → URI.
       # Format : postgresql://postgres.<ref>:<mot-de-passe>@<hôte>:5432/postgres
