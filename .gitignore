@@ -1,0 +1,20 @@
+node_modules/
+tmp/
+.git-front-sauvegarde/
+front/node_modules/
+backend/node_modules/
+front/frontend/dist/
+front/dist/
+front/storage/
+backend/storage/
+storage/
+*.log
+# Vidéos de démonstration (volumineuses, inutiles au déploiement)
+*.mp4
+# Clé API Render locale (jamais versionnée)
+.render-api-key
+.env
+.env.*
+!.env.example
+!*.env.example
+!.env.production.example

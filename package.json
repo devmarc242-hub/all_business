@@ -1,0 +1,19 @@
+{
+  "name": "all-business-deploy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Racine de déploiement mono-serveur : backend/ + front/ (frontend Vite).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "npm --prefix front ci --include=dev && npm --prefix backend ci --include=dev",
+    "build": "npm --prefix front run build",
+    "typecheck": "npm --prefix front run typecheck",
+    "migrate:pg": "npm --prefix front run migrate:pg",
+    "seed:pg": "npm --prefix front run seed:pg",
+    "deploy:render": "node scripts/render-deploy.mjs",
+    "start": "npm --prefix backend run start",
+    "dev": "npm --prefix front run dev"
+  }
+}
