@@ -65,7 +65,50 @@ Le Blueprint lui-même est gratuit. C'est la ligne `plan:` de `render.yaml` qui
 détermine le prix : `free` (gratuit) ou `starter` (environ 7 $/mois, seul plan qui
 accepte un disque persistant).
 
-### Option B — Service manuel
+### Option B — Deux services gratuits (front statique + back web)
+
+Aucun Blueprint. Deux services créés à la main, tous les deux gratuits. Le back
+sert seulement l'API, le front est publié en fichiers statiques.
+
+**1. Back — Web Service** (nom `all-business-api`)
+
+| Réglage | Valeur |
+|---|---|
+| Type | Web Service |
+| Runtime | Node |
+| Root Directory | *(vide — racine du dépôt)* |
+| Build Command | `npm --prefix backend ci --include=dev` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/v1/health` |
+| Instance Type | `Free` |
+
+Variables du back : `DATABASE_URL` (ligne **pooler** Supabase), `DB_SSL=true`,
+`NODE_ENV=production`, `NODE_VERSION=22`, `JWT_SECRET` (généré),
+`STORAGE_DIR=./storage`, `MTN_WEBHOOK_SECRET` et `AIRTEL_WEBHOOK_SECRET` (générés),
+plus `CORS_ORIGIN` et `PUBLIC_APP_URL` = l'adresse du front statique.
+
+**2. Front — Static Site** (nom `all-business-web`)
+
+| Réglage | Valeur |
+|---|---|
+| Type | Static Site |
+| Root Directory | `front` |
+| Build Command | `npm ci --include=dev && npm run build --workspace frontend` |
+| Publish Directory | `frontend/dist` |
+| Instance Type | `Free` |
+
+Variable du front : `VITE_API_URL=https://all-business-api.onrender.com/api/v1`
+(adresse du back + `/api/v1`).
+
+Pourquoi `--workspace frontend` : le script `npm run build` de `front/` lance aussi
+le typecheck du backend, qui n'est pas installé sur un site statique. On compile
+seulement l'interface.
+
+Attention : les deux services portent des noms différents, donc des origines
+différentes. `CORS_ORIGIN` doit contenir l'adresse exacte du front, sans `/` final. Si une
+variable manque, la page s'ouvre mais les appels API sont refusés.
+
+### Option C — Service manuel unique
 
 | Réglage | Valeur |
 |---|---|
