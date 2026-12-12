@@ -22,18 +22,20 @@ Le dépôt historique (`front/.git`, 16 commits) ne contient que le front : c'es
 produit l'erreur `npm error Missing script: "setup"` au build, car il n'a pas le
 `package.json` de la racine (Render a déployé `master` = ancien commit front-only).
 
-Le dépôt unifié est déjà créé à la racine du projet (commit unique, `backend/src` +
-`front/` + `package.json` + `render.yaml` versionnés). Il ne reste qu'à **pousser ce
-commit sur une branche dédiée**, sans réécrire `master` :
+Le dépôt unifié est créé à la racine du projet, branche `main`, premier commit fait
+(`backend/` + `front/` + `package.json` + `render.yaml` + `supabase/` versionnés).
+Il reste à le pousser sur GitHub :
 
 ```bash
-cd Projet_All_Business
-git status                     # doit être propre
-git push -u origin master
+cd "3D Objects/AllBusiness-master/AllBusiness-master"
+
+# 1. Créer un dépôt vide sur GitHub (sans README, sans .gitignore), puis :
+git remote add origin https://github.com/<votre-compte>/all-business.git
+git push -u origin main
 ```
 
-Puis, dans Render (ou dans `render.yaml`), mettre **Branch = `master`** et
-**Root Directory vide**. Le `master` d'origine reste intact (retour arrière immédiat).
+Puis, dans Render : **New → Blueprint**, choisir ce dépôt, branche `main`,
+**Root Directory vide**.
 
 > Le répertoire `front/.git` a été déplacé en `.git-front-sauvegarde/` (ignoré par Git).
 > Ne pas le remettre en place : deux racines Git imbriquées cassent le build.
@@ -125,6 +127,8 @@ Détail des commandes :
 ## 5. Après le premier déploiement
 
 1. Les logs doivent afficher `server.started` puis l'absence de `frontend.dist-missing`.
+   Si le log dit `server.startup-failed`, la variable `DATABASE_URL` est fausse ou le
+   mot de passe est incorrect : c'est la seule cause d'échec au démarrage.
 2. `GET https://<service>.onrender.com/api/v1/health` → `200` et `database: "up"`.
 3. Ouvrir l'URL : l'interface se charge ; rafraîchir `/login` renvoie bien la SPA.
 4. Mettre `PUBLIC_APP_URL` / `CORS_ORIGIN` à l'URL réelle puis redéployer.
