@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { ApiError } from '../../api/client';
 import { authApi } from '../../api/endpoints';
+import { homePathForRoles } from '../../app/navigation';
 import { Alert, Button } from '../../components/ui';
 
 interface LoginPageProps {
@@ -51,7 +52,6 @@ export function LoginPage({ onClose }: LoginPageProps = {}) {
   const [forgotMsg, setForgotMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const isClientOnly = (list: string[]) => list.length === 1 && list[0] === 'client';
 
   const fromPath = (location.state as { from?: string } | null)?.from ?? '';
   const fromQuery = fromPath.includes('?') ? new URLSearchParams(fromPath.split('?')[1]) : null;
@@ -66,11 +66,11 @@ export function LoginPage({ onClose }: LoginPageProps = {}) {
     setError('');
     try {
       await login(identifier.trim(), password);
-      const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+      const from = (location.state as { from?: string } | null)?.from ?? '';
       const me = await authApi.me().catch(() => null);
-      const target = me && isClientOnly(me.roles) && from === '/dashboard'
-        ? '/espace-client/tableau-de-bord'
-        : from;
+      // Chaque rôle arrive dans son interface dédiée ; une page demandée
+      // explicitement (/login depuis une route protégée) reste prioritaire.
+      const target = from && from !== '/dashboard' ? from : homePathForRoles(me?.roles ?? []);
       navigate(target, { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Connexion impossible — réessayez.');

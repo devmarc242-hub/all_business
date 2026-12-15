@@ -148,6 +148,40 @@ export function ProfilePage() {
     normalizePhone(form.phone) !== normalizePhone(user.phone ?? '');
   const pickFile = () => fileInput.current?.click();
 
+  const save = async () => {
+    setError('');
+    setInfo('');
+    const normalized = normalizePhone(form.phone);
+    if (normalized && !/^\+?[0-9]{8,15}$/.test(normalized)) {
+      setError('Numéro invalide : 8 à 15 chiffres, format international (ex. +242 06 111 11 22).');
+      return;
+    }
+    if (form.firstName.trim() && form.firstName.trim().length < 2) {
+      setError('Le prénom doit contenir au moins 2 caractères.');
+      return;
+    }
+    if (form.lastName.trim() && form.lastName.trim().length < 2) {
+      setError('Le nom doit contenir au moins 2 caractères.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await usersApi.updateMe({
+        firstName: form.firstName.trim() || undefined,
+        lastName: form.lastName.trim() || undefined,
+        businessName: isCompany ? form.businessName.trim() || undefined : undefined,
+        ...(form.address.trim() ? { address: form.address.trim() } : {}),
+        ...(normalized ? { phone: normalized } : {}),
+      });
+      setInfo('Profil enregistré.');
+      await refresh();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Enregistrement du profil impossible.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // L'administrateur principal dispose d'un profil professionnel dédié : aucune
   // rubrique de vérification, de justificatifs KYC ni de détails de compte.
   if (isAdministrator) {
@@ -240,40 +274,6 @@ export function ProfilePage() {
   }
 
   const dirty = dirtyForHeader;
-
-  const save = async () => {
-    setError('');
-    setInfo('');
-    const normalized = normalizePhone(form.phone);
-    if (!/^\+?[0-9]{8,15}$/.test(normalized)) {
-      setError('Numéro invalide : 8 à 15 chiffres, format international (ex. +242 06 111 11 22).');
-      return;
-    }
-    if (form.firstName.trim() && form.firstName.trim().length < 2) {
-      setError('Le prénom doit contenir au moins 2 caractères.');
-      return;
-    }
-    if (form.lastName.trim() && form.lastName.trim().length < 2) {
-      setError('Le nom doit contenir au moins 2 caractères.');
-      return;
-    }
-    setSaving(true);
-    try {
-      await usersApi.updateMe({
-        firstName: form.firstName.trim() || undefined,
-        lastName: form.lastName.trim() || undefined,
-        businessName: isCompany ? form.businessName.trim() || undefined : undefined,
-        ...(form.address.trim() ? { address: form.address.trim() } : {}),
-        phone: normalized,
-      });
-      setInfo('Profil enregistré.');
-      await refresh();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Enregistrement du profil impossible.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <>

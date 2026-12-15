@@ -495,11 +495,14 @@ export function RegisterPage() {
       }
       if (loggedIn) {
         setSessionReady(true);
-        if (redirectTo) { navigate(redirectTo, { replace: true }); return; }
-        if (isCompany) navigate('/espace-entreprise/tableau-de-bord');
-        else if (isVendeur) navigate('/vendeur');
-        else if (isProvider) navigate('/dashboard');
-        else navigate('/espace-client/tableau-de-bord');
+        const home = isCompany
+          ? '/espace-entreprise/tableau-de-bord'
+          : isVendeur
+            ? '/vendeur'
+            : isProvider
+              ? '/dashboard'
+              : '/espace-client/tableau-de-bord';
+        navigate(redirectTo || home, { replace: true });
         return;
       }
       navigate('/login');

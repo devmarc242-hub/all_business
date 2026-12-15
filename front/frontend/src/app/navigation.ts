@@ -289,6 +289,23 @@ const ROLE_ORDER = [
 ];
 
 /**
+ * Interface d'accueil selon les rôles : chaque acteur arrive directement dans
+ * son espace dédié après connexion ou inscription.
+ */
+export function homePathForRoles(roles: string[]): string {
+  const has = (role: string) => roles.includes(role);
+  if (has('admin')) return '/dashboard';
+  if (has('agent_call') || has('supervisor_call')) return '/espace-agent/tableau-de-bord';
+  if (has('ops_manager')) return '/espace-operations/tableau-de-bord';
+  if (has('finance_validator')) return '/espace-finance/tableau-de-bord';
+  if (has('vendeur')) return '/vendeur';
+  if (has('client_company')) return '/espace-entreprise/tableau-de-bord';
+  if (has('client')) return '/espace-client/tableau-de-bord';
+  // Prestataire, agent financier, agent KYC : espace commun du tableau de bord.
+  return '/dashboard';
+}
+
+/**
  * Sidebar d'un acteur : union des navigations de ses rôles (un cumul de rôles
  * n'enrichit que la barre, il ne retirée jamais une entre), groupes fusionns
  * par libellé, entrées ddupliques, puis filtres par permissions.

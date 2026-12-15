@@ -42,8 +42,19 @@ export class QueryConnection {
   // Type volontairement souple, comme mysql2 : le code déstructure
   // `const [rows] = await conn.query(...)` partout dans les services.
   async query(sql: string, params: unknown[] = []): Promise<any> {
-    const res = await this.raw.query(toPg(sql), params);
-    return [res.rows, res.fields];
+    // Comme `execute()`, une écriture sans RETURNING ne renvoie pas l'identifiant
+    // créé. On l'ajoute ici pour que `rows[0].id` et `rows.insertId` fonctionnent
+    // dans les transactions, exactement comme avec mysql2.
+    let text = toPg(sql);
+    const isWrite = /^\s*(INSERT|UPDATE|DELETE)\b/i.test(sql);
+    const withReturning = isWrite && !/\bRETURNING\b/i.test(text) && !/;\s*$/.test(text.trim());
+    if (withReturning) text = `${text.replace(/;\s*$/, '')} RETURNING *`;
+    const prepared = prepareParams(text, params);
+    const res = await this.raw.query(prepared.text, prepared.params);
+    const rows = res.rows as unknown[] & { insertId?: number; affectedRows?: number };
+    rows.insertId = (res.rows[0] as { id?: number } | undefined)?.id ?? 0;
+    rows.affectedRows = res.rowCount ?? res.rows.length;
+    return [rows, res.fields];
   }
 }
 
@@ -106,13 +117,19 @@ export interface DbPool {
 
 export const pool: DbPool = {
   async query<T = any>(sql: string, params: unknown[] = []): Promise<[T, unknown]> {
-    const res = await pgPool.query(toPg(sql), params);
+    const prepared = prepareSql(sql, params);
+    const res = await pgPool.query(prepared.text, prepared.params);
     return [res.rows as T, res.fields];
   },
   async execute(sql: string, params: unknown[] = []): Promise<ResultSetHeader> {
     const isWrite = /^\s*(INSERT|UPDATE|DELETE)\b/i.test(sql);
-    const withReturning = isWrite && !/\bRETURNING\b/i.test(sql) && !/;\s*$/.test(sql.trim());
-    const res = await pgPool.query(toPg(withReturning ? `${sql} RETURNING *` : sql), params);
+    let text = toPg(sql);
+    // RETURNING doit suivre un éventuel ON CONFLICT ajouté par toPg().
+    if (isWrite && !/\bRETURNING\b/i.test(text) && !/;\s*$/.test(sql.trim())) {
+      text = `${text.replace(/;\s*$/, '')} RETURNING *`;
+    }
+    const prepared = prepareParams(text, params);
+    const res = await pgPool.query(prepared.text, prepared.params);
     const first = res.rows?.[0] as { id?: number } | undefined;
     return { insertId: typeof first?.id === 'number' ? first.id : 0, affectedRows: res.rowCount ?? res.rows.length };
   },
@@ -417,8 +434,27 @@ export function toPg(sql: string): string {
   return out;
 }
 
+/**
+ * Remplace `IN ($n)` par `= ANY($n)` quand le paramètre est un tableau JS.
+ * MySQL développe `IN (?)` avec un tableau ; PostgreSQL attend `= ANY($1)`
+ * avec un paramètre de type tableau (ou une liste de placeholders).
+ */
+function prepareParams(text: string, params: unknown[]): { text: string; params: unknown[] } {
+  if (!params.some(Array.isArray)) return { text, params };
+  const expanded = text.replace(/\bIN\s*\(\s*\$(\d+)\s*\)/gi, (match, n: string) => {
+    const value = params[Number(n) - 1];
+    return Array.isArray(value) ? `= ANY($${n})` : match;
+  });
+  return { text: expanded, params };
+}
+
+function prepareSql(sql: string, params: unknown[] = []): { text: string; params: unknown[] } {
+  return prepareParams(toPg(sql), params);
+}
+
 export async function query<T = any>(sql: string, params: unknown[] = []): Promise<T> {
-  const res = await pgPool.query(toPg(sql), params);
+  const prepared = prepareSql(sql, params);
+  const res = await pgPool.query(prepared.text, prepared.params);
   return res.rows as T;
 }
 
@@ -474,9 +510,12 @@ export async function execute(
 ): Promise<ResultSetHeader> {
   const runner = conn ? conn.raw : pgPool;
   const isWrite = /^\s*(INSERT|UPDATE|DELETE)\b/i.test(sql);
-  const withReturning = isWrite && !/\bRETURNING\b/i.test(sql) && !/;\s*$/.test(sql.trim());
-  const text = toPg(withReturning ? `${sql} RETURNING *` : sql);
-  const res = await runner.query(text, params);
+  let text = toPg(sql);
+  if (isWrite && !/\bRETURNING\b/i.test(text) && !/;\s*$/.test(sql.trim())) {
+    text = `${text.replace(/;\s*$/, '')} RETURNING *`;
+  }
+  const prepared = prepareParams(text, params);
+  const res = await runner.query(prepared.text, prepared.params);
   const first = res.rows?.[0] as { id?: number } | undefined;
   return {
     insertId: typeof first?.id === 'number' ? first.id : 0,

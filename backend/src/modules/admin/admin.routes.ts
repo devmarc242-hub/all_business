@@ -630,7 +630,7 @@ adminRouter.get('/kyc-internal', async (_req, res) => {
      JOIN roles r ON r.id = ur.role_id
      LEFT JOIN internal_kyc_reviews k ON k.user_id = u.id AND k.role_code = r.code
      WHERE r.code IN ('agent_call','ops_manager','finance_validator') AND u.status <> 'deleted'
-     ORDER BY COALESCE(k.decided_at, k.public_id) DESC, u.id DESC, r.code`,
+     ORDER BY k.decided_at DESC NULLS LAST, k.public_id DESC, u.id DESC, r.code`,
   );
 
   // Création paresseuse des dossiers : chaque agent interne apparaît une fois
