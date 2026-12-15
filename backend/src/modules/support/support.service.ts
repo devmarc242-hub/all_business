@@ -118,7 +118,8 @@ export async function listTickets(actor: Actor, filters: { scope?: 'own' | 'all'
      LEFT JOIN service_requests r ON r.id = t.request_id
      LEFT JOIN stored_files f ON f.id = t.attachment_file_id
      ${whereSql} ORDER BY
-       FIELD(t.priority, 'urgent', 'high', 'normal', 'low'), t.id DESC
+       CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 WHEN 'low' THEN 4 ELSE 5 END,
+       t.id DESC
      LIMIT ? OFFSET ?`,
     [...params, filters.pageSize, (filters.page - 1) * filters.pageSize],
   );

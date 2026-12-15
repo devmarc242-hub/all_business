@@ -395,7 +395,7 @@ export async function reviewPaymentRequest(
     // le solde resterait faussement impayé.
     const scheduleRows = (await conn.query(
       `SELECT id, kind, amount, amount_paid FROM payment_schedules
-       WHERE mission_id = ? ORDER BY FIELD(kind, 'deposit', 'balance'), id`,
+       WHERE mission_id = ? ORDER BY CASE kind WHEN 'deposit' THEN 0 WHEN 'balance' THEN 1 ELSE 2 END, id`,
       [mission.id],
     ))[0] as { id: number; kind: string; amount: number; amount_paid: number }[];
     const depositSchedule = scheduleRows.find((row) => row.kind === 'deposit') ?? null;

@@ -826,18 +826,28 @@ export async function updateMissionDetails(
       end_date: string | null;
     }>('SELECT title, description, location, start_date, end_date FROM missions WHERE id = ?', [mission.id]);
     if (!updated) return { publicId: missionPublicId, updated: true };
-    await execute(
-      null,
-      `UPDATE mission_orders
-       SET content = JSON_SET(content,
-         '$.service.title', ?,
-         '$.service.description', ?,
-         '$.location', ?,
-         '$.dates.start', ?,
-         '$.dates.end', ?)
-       WHERE id = ?`,
-      [updated.title, updated.description, updated.location, updated.start_date, updated.end_date, order.id],
+    const currentOrder = await queryOne<{ id: number; content: unknown }>(
+      'SELECT id, content FROM mission_orders WHERE id = ?',
+      [order.id],
     );
+    if (currentOrder) {
+      const content =
+        typeof currentOrder.content === 'string'
+          ? (JSON.parse(currentOrder.content) as Record<string, unknown>)
+          : ((currentOrder.content ?? {}) as Record<string, unknown>);
+      const serviceBlock = (content.service ?? {}) as Record<string, unknown>;
+      const datesBlock = (content.dates ?? {}) as Record<string, unknown>;
+      const nextContent = {
+        ...content,
+        location: updated.location,
+        service: { ...serviceBlock, title: updated.title, description: updated.description },
+        dates: { ...datesBlock, start: updated.start_date, end: updated.end_date },
+      };
+      await execute(null, 'UPDATE mission_orders SET content = ? WHERE id = ?', [
+        JSON.stringify(nextContent),
+        order.id,
+      ]);
+    }
   }
   await audit({
     actorId: actor.id,

@@ -351,7 +351,15 @@ function applyFunctionRewrites(sql: string): string {
   s = mapCalls(s, 'JSON_EXTRACT', (args) => {
     const parts = splitTopLevel(args, ',');
     if (parts.length !== 2) return null;
+    const path = /^\s*'\$\.([A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*)'\s*$/.exec(parts[1]);
+    if (path) return `(${parts[0]} #> '{${path[1].split('.').join(',')}}')`;
     return `(${parts[0]} -> ${parts[1]})`;
+  });
+  s = mapCalls(s, 'JSON_UNQUOTE', (args) => {
+    const inner = args.trim();
+    const extracted = /^\((.+)\s+#>\s+('\{[^']*\}')\)$/.exec(inner);
+    if (extracted) return `(${extracted[1]} #>> ${extracted[2]})`;
+    return `((${inner}) #>> '{}')`;
   });
   s = mapCalls(s, 'JSON_MERGE_PATCH', (args) => {
     const parts = splitTopLevel(args, ',');
