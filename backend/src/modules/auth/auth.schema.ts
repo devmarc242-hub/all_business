@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import {
   DEFAULT_COUNTRY,
-  getCountry,
   isBirthDateAccepted,
+  isCongoleseNationality,
+  NATIONALITY_REQUIRED_MESSAGE,
   normalizePhoneFor,
   phoneErrorFor,
 } from '@shared/geo/index.js';
@@ -115,11 +116,16 @@ export const registerSchema = z
    * ------------------------------------------------------------------ */
   .superRefine((v, ctx) => {
     const details = (v.profileDetails ?? {}) as Record<string, unknown>;
-    const countryValue =
-      (typeof v.country === 'string' && v.country.trim() !== '' ? v.country.trim() : '')
-      || (typeof details.country === 'string' && details.country.trim() !== '' ? String(details.country) : '')
-      || DEFAULT_COUNTRY.value;
-    const rule = getCountry(countryValue);
+    // Marché exclusivement congolais : le pays n'est plus demandé au formulaire,
+    // le téléphone est contrôlé avec la règle du Congo et la nationalité doit être congolaise.
+    const rule = DEFAULT_COUNTRY;
+    if (!isCongoleseNationality(details.nationality)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['profileDetails', 'nationality'],
+        message: NATIONALITY_REQUIRED_MESSAGE,
+      });
+    }
 
     if (v.phone !== undefined && v.phone !== null && String(v.phone).trim() !== '') {
       const message = phoneErrorFor(String(v.phone), rule.value);

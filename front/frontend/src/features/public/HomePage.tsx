@@ -163,7 +163,11 @@ export function HomePage() {
 
   const promoShowcase = useMemo(() => filterShowcase(PROMO_SHOWCASE, promoQuery, promoFilter), [promoQuery, promoFilter]);
 
-  const featuredProviders = providers.slice(0, 3);
+  const featuredProviders = providers.slice(0, 5);
+  const otherSectors = useMemo(
+    () => sectors.filter((s) => !FEATURED_SECTORS.some((f) => normalize(f.name) === normalize(s.name))),
+    [sectors],
+  );
 
   return (
     <div className="ab-pub">
@@ -213,9 +217,19 @@ export function HomePage() {
             <Link className="ab-link-btn" to="/professionnels">Découvrir tous les prestataires <span>→</span></Link>
           </div>
 
-          <div className="ab-empty">
-            Aucun prestataire disponible pour le moment. Revenez prochainement pour découvrir nos professionnels.
-          </div>
+          {loading ? (
+            <div className="ab-empty">Chargement des professionnels…</div>
+          ) : featuredProviders.length === 0 ? (
+            <div className="ab-empty">
+              Aucun prestataire disponible pour le moment. Revenez prochainement pour découvrir nos professionnels.
+            </div>
+          ) : (
+            <div className="ab-provider-grid ab-provider-grid--featured">
+              {featuredProviders.map((provider) => (
+                <ProviderCard key={provider.publicId} provider={provider} />
+              ))}
+            </div>
+          )}
         </section>
 
         {/* ---------- COMMENT ÇA MARCHE ---------- */}
@@ -271,6 +285,22 @@ export function HomePage() {
               );
             })}
           </div>
+          {otherSectors.length > 0 ? (
+            <div className="ab-other-sectors" aria-label="Autre secteur">
+              <span className="ab-other-sectors__label">Autre secteur :</span>
+              <div className="ab-other-sectors__list">
+                {otherSectors.map((sector) => (
+                  <Link
+                    key={sector.id}
+                    className="ab-other-sector-btn"
+                    to={`/professionnels?sector=${sector.id}`}
+                  >
+                    {sector.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </section>
 
         {/* ---------- PROMOTIONS ---------- */}

@@ -156,11 +156,6 @@ export function LoginPage({ onClose }: LoginPageProps = {}) {
             <PwToggle shown={pwShown} onClick={() => setPwShown(!pwShown)} />
           </span>
         </label>
-        <div style={{ textAlign: 'right', marginTop: -4, marginBottom: 12 }}>
-          <Link to="/forgot" className="auth-forgot-link" onClick={(e) => { e.preventDefault(); setForgotMode(true); }}>
-            Mot de passe oublié ?
-          </Link>
-        </div>
         <Button type="submit" className="auth-submit-btn" disabled={busy}>
           {busy ? 'Connexion…' : 'Se connecter'}
         </Button>

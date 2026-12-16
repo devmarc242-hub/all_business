@@ -780,3 +780,69 @@ html[data-a11y-reduce="1"] .cp-app *,
 html[data-a11y-reduce="1"] .cp-app *::before,
 html[data-a11y-reduce="1"] .cp-app *::after { transition: none !important; animation: none !important; }
 html[data-a11y-links="1"] .cp-app a { text-decoration: underline; }
+
+/* ---------- KYC : présentation professionnelle et erreurs neutres ---------- */
+.cp-alert--error { background: var(--cp-warn-soft); color: var(--cp-ink-soft); border-color: var(--cp-line-strong); }
+.cp-alert--warning { background: var(--cp-warn-soft); color: var(--cp-ink-soft); border-color: var(--cp-line-strong); }
+.kyc-pro-page { display: flex; flex-direction: column; gap: 4px; }
+.kyc-pro-page .cp-page-head { align-items: center; }
+.kyc-pro-page .cp-detail-grid { grid-template-columns: minmax(0, 1.75fr) minmax(270px, 0.85fr); gap: 18px; }
+.kyc-pro-page .cp-card { border-radius: 18px; overflow: hidden; }
+.kyc-pro-page .cp-card__head { padding: 17px 20px 10px; }
+.kyc-pro-page .cp-card__body { padding: 0 20px 20px; }
+.kyc-pro-page .cp-form-section { padding: 15px 0; }
+.kyc-pro-page .cp-field { margin-bottom: 10px; gap: 5px; }
+.kyc-pro-page .cp-field input, .kyc-pro-page .cp-field select { min-height: 36px; padding: 7px 10px; }
+.kyc-pro-page .cp-field textarea { min-height: 80px; padding: 8px 10px; }
+.kyc-pro-page .cp-form-foot { margin-top: 6px; }
+.kyc-pro-page .cp-kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--cp-line); font-size: 12.8px; }
+.kyc-pro-page .cp-kv:last-of-type { border-bottom: 0; }
+.kyc-pro-page .cp-kv span { color: var(--cp-muted); }
+.kyc-pro-page .cp-kv strong { color: var(--cp-ink); text-align: right; }
+.kyc-pro-page .cp-timeline { margin-top: 14px; }
+.kyc-pro-page .cp-timeline li::before { box-shadow: 0 0 0 3px var(--cp-primary-soft); }
+.client-app .kyc-pro-page .cp-page-head {
+  background: linear-gradient(115deg, #1e3a8a 0%, #1d4ed8 55%, #2563eb 100%);
+  color: #fff; border-radius: 18px; padding: 20px 22px; margin-bottom: 16px;
+}
+.client-app .kyc-pro-page .cp-page-head h1 { color: #fff; font-size: 22px; }
+.client-app .kyc-pro-page .cp-page-head p { color: #dbeafe; max-width: 680px; }
+.client-app .kyc-pro-page .cp-page-head .cp-btn--white { background: #fff; color: #1e3a8a; border-color: #fff; font-weight: 700; }
+.client-app .kyc-pro-page .cp-page-head .cp-btn--white:hover:not(:disabled) { background: #eff6ff; }
+.client-app .kyc-pro-page .cp-page-head .cp-btn--secondary { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.38); }
+.client-app .kyc-pro-page .cp-page-head .cp-btn--secondary:hover:not(:disabled) { background: rgba(255,255,255,0.24); }
+@media (max-width: 900px) {
+  .kyc-pro-page .cp-detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .client-app .kyc-pro-page .cp-page-head { padding: 16px; }
+  .client-app .kyc-pro-page .cp-page-head .cp-btn { width: 100%; justify-content: center; }
+  .kyc-pro-page .cp-card__head, .kyc-pro-page .cp-card__body { padding-left: 14px; padding-right: 14px; }
+}
+
+/* ---------- Avis dans le profil client ---------- */
+.cp-reviews-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+  padding: 12px 14px; border: 1px solid var(--cp-line); border-radius: 13px; background: var(--cp-surface-2); margin-bottom: 12px;
+}
+.cp-reviews-summary__score { display: flex; align-items: baseline; gap: 6px; }
+.cp-reviews-summary__score strong { font-size: 26px; font-weight: 800; color: var(--cp-ink); letter-spacing: -0.03em; line-height: 1; }
+.cp-reviews-summary__meta { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 150px; }
+.cp-reviews-summary__meta strong { font-size: 13px; color: var(--cp-ink); }
+.cp-reviews-list { display: flex; flex-direction: column; gap: 9px; }
+.cp-review-item { border: 1px solid var(--cp-line); border-radius: 12px; padding: 11px 13px; background: var(--cp-surface); }
+.cp-review-item header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cp-review-item header strong { display: block; font-size: 13px; color: var(--cp-ink); }
+.cp-review-item header .cp-hint { display: block; margin-top: 2px; }
+.cp-review-item__side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cp-review-item p { margin: 8px 0 0; font-size: 12.8px; line-height: 1.5; color: var(--cp-ink-soft); }
+.cp-review-stars { display: inline-flex; gap: 2px; color: #f5a623; }
+.cp-review-reply {
+  margin-top: 9px; padding: 8px 10px; border-radius: 9px; background: var(--cp-primary-soft);
+  border-left: 3px solid var(--cp-primary); display: flex; flex-direction: column; gap: 3px; font-size: 12.2px; color: var(--cp-ink-soft);
+}
+.cp-review-reply strong { color: var(--cp-primary); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.cp-reviews-empty { display: flex; gap: 11px; align-items: flex-start; padding: 13px; border: 1px dashed var(--cp-line-strong); border-radius: 12px; background: var(--cp-surface-2); }
+.cp-reviews-empty__icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--cp-primary-soft); color: var(--cp-primary); flex: none; }
+.cp-reviews-empty strong { display: block; font-size: 13px; color: var(--cp-ink); }
+.cp-reviews-empty p { margin: 4px 0 0; }

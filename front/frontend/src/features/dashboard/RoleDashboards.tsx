@@ -550,7 +550,6 @@ export function ProviderDashboard() {
     { label: 'Missions acceptées', value: accepted, foot: 'Ordres signés ou en exécution', icon: CheckCircle2, path: '/missions', tone: 'blue' },
     { label: 'Missions rejetées', value: rejected, foot: 'Motifs transmis aux opérations', icon: XCircle, path: '/missions', tone: 'red' },
     { label: 'Missions terminées', value: completed, foot: 'Exécution confirmée ou clôturée', icon: ClipboardList, path: '/missions', tone: 'green' },
-    { label: 'Reversements en attente', value: formatFcfa(pendingPayouts), foot: `${payouts.filter((p) => !['paid', 'rejected', 'failed'].includes(p.status)).length} opération(s)`, icon: Wallet, path: '/reversements', tone: 'violet' },
     { label: 'Reversements effectués', value: formatFcfa(paidPayouts), foot: `${payouts.filter((p) => p.status === 'paid').length} opération(s) payée(s)`, icon: Banknote, path: '/reversements', tone: 'teal' },
   ];
 

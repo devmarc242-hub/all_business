@@ -47,8 +47,9 @@ export const COUNTRIES: CountryRule[] = [
     altPattern: /^[456][0-9]{7}$/,
     phoneError: 'Numéro congolais invalide : exactement 9 chiffres commençant par 04, 05 ou 06 (ex. 06 980 64 68)',
     cities: [
-      'Brazzaville', 'Pointe-Noire', 'Dolisie', 'Nkayi', 'Owando', 'Madingou', 'Gamboma',
-      'Impfondo', 'Sibiti', 'Kinkala', 'Oyo', 'Mossendjo', 'Ouesso', 'Loango',
+      'Brazzaville', 'Djambala', 'Dolisie', 'Ewo', 'Gamboma', 'Impfondo', 'Kinkala', 'Loango',
+      'Madingou', 'Makoua', 'Mossaka', 'Mossendjo', 'Nkayi', 'Ouesso', 'Owando', 'Oyo',
+      'Pointe-Noire', 'Sibiti',
     ],
   },
   {
@@ -109,6 +110,21 @@ export const COUNTRIES: CountryRule[] = [
 
 /** Pays par défaut de la plateforme (Congo-Brazzaville). */
 export const DEFAULT_COUNTRY = COUNTRIES[0]!;
+
+/** Villes du Congo-Brazzaville, triées de A à Z (filtre prestataires et formulaires). */
+export const CONGO_CITIES: string[] = [...DEFAULT_COUNTRY.cities].sort((a, b) => a.localeCompare(b, 'fr'));
+
+/** Normalise une nationalité (casse, accents et espaces ignorés). */
+export function normalizeNationality(value: unknown): string {
+  return String(value ?? '').trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Seule la nationalité congolaise est acceptée à l'inscription. */
+export const NATIONALITY_REQUIRED_MESSAGE = 'Vous devez être de nationalité congolaise pour accéder à la suite.';
+
+export function isCongoleseNationality(value: unknown): boolean {
+  return normalizeNationality(value) === 'congolaise';
+}
 
 /** Récupère une règle de pays — repli silencieux sur le Congo pour toute valeur inconnue. */
 export function getCountry(value?: string | null): CountryRule {

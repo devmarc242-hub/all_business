@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Eye, FileUp, Plus, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { kycApi, usersApi, type MyKycCase } from '../../api/endpoints';
+import './client-particulier.css';
 import {
   CAlert,
   CModal,
@@ -309,6 +310,7 @@ export function ClientKycPage({
   const submitLabel = status === 'awaiting_documents' ? 'Renvoyer le dossier' : 'Envoyer le dossier';
 
   return (
+    <div className="kyc-pro-page">
     <>
       <CPageHead
         title="Mon identification (KYC)"
@@ -317,7 +319,7 @@ export function ClientKycPage({
           <>
             {status === 'rejected' && !attemptsExhausted ? (
               <button type="button" className="cp-btn cp-btn--white" disabled={resuming} onClick={() => void resumeRequest()}>
-                <RotateCcw size={15} /> {resuming ? 'Reprise…' : 'Reprendre la demande'}
+                <RotateCcw size={15} /> {resuming ? 'Reprise…' : 'Soumettre une nouvelle demande'}
               </button>
             ) : null}
             <button type="button" className="cp-btn cp-btn--secondary" onClick={() => navigate(dashboardPath)}><ArrowLeft size={15} /> Tableau de bord</button>
@@ -399,7 +401,7 @@ export function ClientKycPage({
                   ) : null}
                   {status === 'rejected' ? (
                     <CAlert kind="info">
-                      Nouvelle soumission {attemptCount + 1} sur 2 après le rejet initial. Cliquez sur « Reprendre la demande » pour réinitialiser le formulaire avant de le compléter.
+                      Nouvelle soumission {attemptCount + 1} sur 2 après le rejet initial. Cliquez sur « Soumettre une nouvelle demande » pour réinitialiser le formulaire avant de le compléter.
                     </CAlert>
                   ) : null}
                   <form onSubmit={(e) => { e.preventDefault(); if (formReady) setStep(2); }}>
@@ -548,5 +550,6 @@ export function ClientKycPage({
         </CModal>
       ) : null}
     </>
+    </div>
   );
 }

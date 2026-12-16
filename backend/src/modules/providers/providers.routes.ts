@@ -478,14 +478,12 @@ async function catalogTree(): Promise<{ id: number; name: string; subsectors: { 
  * validé, et JAMAIS de coordonnées personnelles (téléphone, Mobile Money,
  * adresse exacte). Les règles internes de l'annuaire restent inchangées.
  * ------------------------------------------------------------------ */
+// Visibilité publique indépendante du KYC : un prestataire inscrit et actif est
+// visible même si son dossier KYC est en attente, incomplet ou rejeté.
+// L'éligibilité aux missions reste contrôlée séparément par checkProviderEligibility.
 const PUBLIC_PROVIDER_CONDITION = `u.status = 'active'
   AND u.account_type = 'provider'
-  AND COALESCE(p.is_visible, 1) = 1
-  AND EXISTS (
-    SELECT 1 FROM kyc_cases kc
-    WHERE kc.user_id = u.id AND kc.case_type = 'provider' AND kc.status = 'approved'
-      AND kc.id = (SELECT MAX(kc2.id) FROM kyc_cases kc2 WHERE kc2.user_id = u.id)
-  )`;
+  AND COALESCE(p.is_visible, 1) = 1`;
 
 interface PublicProviderRow {
   profile_id: number;
@@ -500,6 +498,7 @@ interface PublicProviderRow {
   zone: string | null;
   avatar_url: string | null;
   profile_details: unknown;
+  kyc_status: string | null;
 }
 
 function publicProviderName(row: PublicProviderRow): string {
@@ -559,6 +558,7 @@ async function mapPublicProviders(rows: PublicProviderRow[]) {
     yearsExperience: row.years_experience === null ? null : Number(row.years_experience),
     city: row.city ?? null,
     zone: row.zone ?? null,
+    kycStatus: row.kyc_status ?? null,
     avatarUrl: row.avatar_url ? `/api/v1/providers/public/${row.public_id}/avatar` : null,
     specialties: specialties
       .filter((s) => Number(s.provider_id) === Number(row.profile_id))
@@ -598,8 +598,8 @@ providersRouter.get('/public', async (req, res) => {
     params.push(like, like, like, like, like);
   }
   if (city) {
-    where.push('u.city = ?');
-    params.push(city);
+    where.push('LOWER(TRIM(u.city)) = LOWER(?)');
+    params.push(city.trim());
   }
   if (sector) {
     const sectorRef = await resolveCategory(sector);
@@ -616,7 +616,8 @@ providersRouter.get('/public', async (req, res) => {
   const rows = await query<PublicProviderRow[]>(
     `SELECT p.id AS profile_id, u.public_id, u.first_name, u.last_name, u.business_name,
             u.city, u.zone, u.avatar_url, u.profile_details,
-            p.legal_name, p.bio, p.years_experience
+            p.legal_name, p.bio, p.years_experience,
+            (SELECT kc.status FROM kyc_cases kc WHERE kc.user_id = u.id AND kc.case_type = 'provider' ORDER BY kc.id DESC LIMIT 1) AS kyc_status
      FROM provider_profiles p JOIN users u ON u.id = p.user_id
      WHERE ${where.join(' AND ')}
      ORDER BY p.years_experience DESC, u.first_name ASC
@@ -652,7 +653,8 @@ providersRouter.get('/public/:publicId', async (req, res) => {
   const rows = await query<PublicProviderRow[]>(
     `SELECT p.id AS profile_id, u.public_id, u.first_name, u.last_name, u.business_name,
             u.city, u.zone, u.avatar_url, u.profile_details,
-            p.legal_name, p.bio, p.years_experience
+            p.legal_name, p.bio, p.years_experience,
+            (SELECT kc.status FROM kyc_cases kc WHERE kc.user_id = u.id AND kc.case_type = 'provider' ORDER BY kc.id DESC LIMIT 1) AS kyc_status
      FROM provider_profiles p JOIN users u ON u.id = p.user_id
      WHERE u.public_id = ? AND ${PUBLIC_PROVIDER_CONDITION}`,
     [req.params.publicId],
@@ -813,13 +815,12 @@ providersRouter.get(
     );
     if (!provider) throw AppError.notFound('Prestataire introuvable');
 
-    // Un compte sans provider.view_all ne peut consulter que les prestataires
-    // dont le KYC est validé et le compte actif.
+    // Un compte sans provider.view_all ne peut consulter que les prestataires actifs.
+    // Le KYC conditionne l'éligibilité aux missions, pas la visibilité du profil.
     const canViewAll = req.auth?.permissions?.has('provider.view_all');
     const isClientAccount = ['individual', 'company'].includes(req.auth?.accountType ?? '');
     if (!canViewAll || isClientAccount) {
       if (provider.status !== 'active') throw AppError.notFound('Prestataire introuvable');
-      if (provider.kyc_status !== 'approved') throw AppError.notFound('Prestataire introuvable');
     }
 
     const providerProfileId = Number(provider.profile_id ?? 0);

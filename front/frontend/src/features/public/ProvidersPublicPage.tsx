@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { publicProvidersApi, type PublicProvider } from '../../api/endpoints';
+import { CONGO_CITIES } from '@shared/geo';
 import { ProviderCard, PublicFooter, PublicHeader } from './PublicShell';
 import './presentation.css';
 
@@ -52,11 +53,11 @@ export function ProvidersPublicPage() {
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [query, city, sector]);
 
-  /* Villes réellement présentes dans l'annuaire + grandes villes du Congo. */
+  /* Toutes les villes du Congo (A → Z) + villes réellement présentes dans l'annuaire. */
   const cities = useMemo(() => {
-    const set = new Set<string>(['Brazzaville', 'Pointe-Noire', 'Dolisie']);
+    const set = new Set<string>(CONGO_CITIES);
     providerList.forEach((provider) => { if (provider.city) set.add(provider.city); });
-    return [...set];
+    return [...set].sort((a, b) => a.localeCompare(b, 'fr'));
   }, [providerList]);
 
   const backTo = sector !== 'Tous' ? '/#secteurs' : '/#prestataires';

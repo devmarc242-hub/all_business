@@ -644,6 +644,8 @@ export interface PublicProvider {
   yearsExperience: number | null;
   city: string | null;
   zone: string | null;
+  /** Statut KYC (information de suivi) — la visibilité publique n'en dépend pas. */
+  kycStatus?: string | null;
   avatarUrl: string | null;
   specialties: { id: number; name: string; slug: string; sector: string | null }[];
   serviceAreas: string[];
@@ -681,7 +683,7 @@ export const publicProvidersApi = {
   /** Publier un avis (client ayant une mission terminée avec ce prestataire). */
   addReview: (publicId: string, payload: { rating: number; comment?: string }) =>
     apiRequest<{ publicId: string; status: string }>(`/providers/public/${publicId}/reviews`, { method: 'POST', body: payload }),
-  /** Annuaire public : prestataires actifs dont le KYC est validé. */
+  /** Annuaire public : prestataires actifs (visibles même si le KYC n'est pas encore validé). */
   list: (filters: { q?: string; sector?: string; city?: string } = {}) =>
     apiRequest<{ items: PublicProvider[]; sectors: { id: number; name: string; subsectors: { id: number; name: string }[] }[]; total: number }>(
       '/providers/public',

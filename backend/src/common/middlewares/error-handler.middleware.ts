@@ -25,7 +25,8 @@ export function errorHandler(
 
   let status = 500;
   let code = 'INTERNAL_ERROR';
-  let message = 'Erreur interne du serveur';
+  // Message neutre côté utilisateur ; le détail technique reste dans les journaux.
+  let message = 'Erreur';
   let details: unknown;
 
   if (err instanceof AppError) {

@@ -18,12 +18,12 @@ import { Alert, Button } from '../../components/ui';
 import { LegalViewer } from '../../components/LegalViewer';
 import { Eye, EyeOff } from 'lucide-react';
 import {
-  COUNTRIES,
   citiesFor,
   dialCodeFor,
   isBirthDateAccepted,
+  isCongoleseNationality,
   latestAllowedBirthDate,
-  nationalityFor,
+  NATIONALITY_REQUIRED_MESSAGE,
   normalizePhoneFor,
   phoneErrorFor,
   phoneExampleFor,
@@ -171,10 +171,9 @@ export function RegisterPage() {
   const [gender, setGender] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [fonction, setFonction] = useState('');
-  // Nationalité : recalculée à partir du pays (majuscule initiale, Changement de pays →
-  // nouvelle nationalité — 03/11). Renseignée librement si l'utilisateur veut corriger.
-  const [nationalityTouched, setNationalityTouched] = useState(false);
-  const [nationality, setNationality] = useState(nationalityFor('Congo'));
+  // Nationalité : pré-remplie avec « Congolaise » comme guide. Seule la nationalité
+  // congolaise est acceptée (casse et accents ignorés), côté formulaire ET serveur.
+  const [nationality, setNationality] = useState('Congolaise');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -196,10 +195,8 @@ export function RegisterPage() {
   const [companyEmail, setCompanyEmail] = useState('');
   const [companyJustificatifs, setCompanyJustificatifs] = useState<File[]>([]);
   const [companyZone, setCompanyZone] = useState('');
-  const [country, setCountry] = useState('Congo');
-  // Pays pré-sélectionné : tant que l'utilisateur ne l'a pas choisi lui-même, il ne
-  // doit pas apparaître dans le récapitulatif (correction : pas de valeur par défaut).
-  const [countryTouched, setCountryTouched] = useState(false);
+  // Marché exclusivement congolais : le pays n'est plus un champ du formulaire.
+  const country = 'Congo';
   const [city, setCity] = useState('');
   const [workMode, setWorkMode] = useState('distance');
   const [zones, setZones] = useState<string[]>([]);
@@ -321,7 +318,7 @@ export function RegisterPage() {
       }
     }
     if (isCompany && fonction.trim().length < 2) next.fonction = 'La fonction dans l\u2019entreprise est obligatoire';
-    if (nationality.trim().length < 2) next.nationality = 'La nationalité est obligatoire';
+    if (!isCongoleseNationality(nationality)) next.nationality = NATIONALITY_REQUIRED_MESSAGE;
     if (isProvider && !profilePhoto) next.photo = 'La photo de profil est obligatoire';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -575,14 +572,10 @@ export function RegisterPage() {
     if (isCompany && fonction.trim()) rows.push(['Fonction dans l\u2019entreprise', fonction.trim()]);
     // Compléments de l'identité : présents dans le formulaire ET renseignés uniquement.
     if (gender) rows.push(['Sexe', gender === 'M' ? 'Masculin' : gender === 'F' ? 'Féminin' : '']);
-    if (nationalityTouched && nationality.trim()) rows.push(['Nationalité', nationality.trim()]);
+    if (nationality.trim()) rows.push(['Nationalité', nationality.trim()]);
     if (profilePhoto) rows.push(['Photo de profil', `Oui — ${profilePhoto.name}`]);
     if (address.trim()) rows.push(['Adresse', address.trim()]);
     if (password) rows.push(['Mot de passe', passwordHidden.slice(0, 10)]);
-    // Pays / Ville : affichés uniquement pour les profils qui disposent du champ.
-    if (!isVendeur && countryTouched) {
-      rows.push(['Pays', COUNTRIES.find((c) => c.value === country)?.label ?? country]);
-    }
     if (!isVendeur && city) rows.push(['Ville', city]);
     if (isProvider) {
       const zoneLabel = zones.length
@@ -622,7 +615,7 @@ export function RegisterPage() {
       }
     }
     return rows; // le mot de passe reste masqué (30/10)
-  }, [accountType, lastName, firstName, businessName, phone, email, password, address, country, countryTouched, city, gender, birthDate, nationality, nationalityTouched, profilePhoto, zones, wholeCity, experienceYears, services, sectorId, sectorOther, sector, subsectorIds, extraSubsectors, companyZone, companyCreationDate, companyAddress, companyContact, companyEmail, productTypes, productPhotos, isIndividual, isProvider, isCompany, isVendeur]);
+  }, [accountType, lastName, firstName, businessName, phone, email, password, address, city, gender, birthDate, nationality, profilePhoto, zones, wholeCity, experienceYears, services, sectorId, sectorOther, sector, subsectorIds, extraSubsectors, companyZone, companyCreationDate, companyAddress, companyContact, companyEmail, productTypes, productPhotos, isIndividual, isProvider, isCompany, isVendeur]);
 
   /* --- Écrans --- */
   if (step === 'otp') {
@@ -755,29 +748,6 @@ export function RegisterPage() {
           <div className="identity-pane">
             <h1>Créer un compte</h1>
 
-            {/* Pays : SÉLECTIONNÉ DANS L'ÉTAPE 1 pour tous les profils — il pilote le
-                format du téléphone (indicatif, nombre de chiffres, préfixes) et la
-                nationalité automatique. */}
-            <label className="field">
-              <span>Pays *</span>
-              <select
-                name="country"
-                value={country}
-                onChange={(e) => {
-                  const newCountry = e.target.value;
-                  setCountry(newCountry);
-                  setCountryTouched(true);
-                  // Nationalité recalculée automatiquement à partir du nouveau pays.
-                  setNationalityTouched(false);
-                  setNationality(nationalityFor(newCountry));
-                  // La ville dépend du pays : toute ville hors du nouveau pays est effacée.
-                  if (!(citiesFor(newCountry)).includes(city)) setCity('');
-                }}
-              >
-                {COUNTRIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            </label>
-
             {/* Nom avant prénom (29/10), normalisation à la saisie. */}
             <div className="auth-row">
               <label className="field">
@@ -881,25 +851,21 @@ export function RegisterPage() {
               </small>
             ) : null}
 
-            {/* Nationalité : proposée automatiquement selon le pays choisi (majuscule
-                initiale) et mise à jour à chaque changement de pays. */}
+            {/* Nationalité : « Congolaise » sert de guide ; seules les variantes de
+                casse/accents de « Congolaise » sont acceptées. */}
             <label className="field">
               <span>Nationalité *</span>
               <input
                 name="nationality"
                 value={nationality}
-                onChange={(e) => {
-                  setNationalityTouched(true);
-                  setNationality(e.target.value);
-                }}
+                onChange={(e) => setNationality(e.target.value)}
+                onBlur={() => { if (isCongoleseNationality(nationality)) setNationality('Congolaise'); }}
                 required
-                readOnly={!nationalityTouched}
-                title={nationalityTouched ? 'Modifiable' : 'Remplie automatiquement selon le pays'}
+                placeholder="Congolaise"
+                aria-invalid={errors.nationality ? true : undefined}
               />
             </label>
-            {!nationalityTouched ? (
-              <small className="field__help">Remplie automatiquement selon le pays sélectionné.</small>
-            ) : null}
+            {errors.nationality ? <small className="field__error">{errors.nationality}</small> : null}
 
             {isProvider && (
               <>
@@ -1072,7 +1038,7 @@ export function RegisterPage() {
             {(isProvider || isCompany) && (
               <>
                 <label className="field">
-                  <span>Ville * — {COUNTRIES.find((c) => c.value === country)?.label ?? country}</span>
+                  <span>Ville *</span>
                   <select value={city} onChange={(e) => setCity(e.target.value)} aria-invalid={errors.city ? true : undefined}>
                     <option value="">Choisir une ville</option>
                     {citiesFor(country).map((c) => <option key={c} value={c}>{c}</option>)}
@@ -1380,7 +1346,7 @@ export function RegisterPage() {
                 Précédent
               </Button>
               <Button type="button" variant="primary" className="auth-btn--next" disabled={busy || answers.exactInfo !== true || answers.platformConditions !== true || answers.dataVerification !== true || !acceptConditions || !acceptPrivacy} onClick={() => { void submitRegistration(); }}>
-                {busy ? 'Envoi…' : isCompany ? 'Envoyer' : 'Créer un compte'}
+                {busy ? 'Envoi…' : 'Créer un compte'}
               </Button>
             </div>
           </div>

@@ -362,6 +362,13 @@ export async function sendOrder(actor: Actor, missionPublicId: string, signature
     throw AppError.invalidTransition(`Envoi impossible depuis le statut "${mission.status}"`);
   }
   if (!mission.provider_user_id) throw AppError.badRequest('Aucun prestataire affecté');
+  const providerEligibility = await checkProviderEligibility(mission.provider_user_id);
+  if (!providerEligibility.eligible) {
+    throw AppError.forbidden(
+      `Affectation refusée : ${providerEligibility.reasons.join(' ; ')}`,
+      { reasons: providerEligibility.reasons },
+    );
+  }
   if (!signatureName?.trim() || signatureName.trim().length < 3) {
     throw AppError.validation("La signature électronique de l'agent est obligatoire avant l'envoi de l'ordre de mission");
   }

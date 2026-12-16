@@ -55,19 +55,17 @@ function publicUser(u: repo.UserAuthRow, rp: { roles: string[]; permissions: str
 
 /** Inscription (§5.1) : création atomique compte + rôle, OTP émis pour vérification. */
 export async function register(input: RegisterInput): Promise<{ publicId: string }> {
-  // Pays choisi au formulaire : pilote le format du téléphone et la nationalité.
+  // Marché exclusivement congolais : le pays n'est plus demandé au formulaire.
+  // La règle du Congo pilote le format du téléphone et la nationalité est normalisée.
   const details = (input.profileDetails ?? {}) as Record<string, unknown>;
-  const country =
-    (typeof input.country === 'string' && input.country.trim() !== '' ? input.country.trim() : '')
-    || (typeof details.country === 'string' && details.country.trim() !== '' ? String(details.country) : '')
-    || undefined;
+  const country = 'Congo';
   // Normalisation par PAYS (indicatif retiré, format national conservé) avant toute
   // recherche d'unicité et avant l'écriture en base : `06 980 64 68`, `+24269806468` et
   // `242069806468` aboutissent tous au même numéro enregistré.
   const phone = input.phone ? normalizePhoneFor(input.phone, country) : input.phone;
   const profileDetails: Record<string, unknown> | undefined = input.profileDetails
-    ? { ...(country ? { country } : {}), ...input.profileDetails }
-    : input.profileDetails;
+    ? { ...input.profileDetails, country, nationality: 'Congolaise' }
+    : { country, nationality: 'Congolaise' };
 
   // Unicité réelle : l'e-mail ET le téléphone sont contrôlés, même lorsque les deux
   // sont fournis. Sans ce double contrôle, un même numéro pouvait créer un second

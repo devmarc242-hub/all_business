@@ -146,3 +146,70 @@
 .client-app table td { white-space: normal; word-break: break-word; }
 .client-app table thead tr { border-bottom: 1px solid var(--line); }
 .client-app table tfoot th { background: var(--surface2); border-bottom: 0; }
+
+/* ---------- Harmonisation thèmes et composants KYC dans les espaces internes ---------- */
+.client-app {
+  --cp-bg: var(--cl-bg);
+  --cp-surface: var(--cl-surface);
+  --cp-surface-2: var(--cl-surface-2);
+  --cp-surface-3: var(--cl-line);
+  --cp-ink: var(--cl-ink);
+  --cp-ink-soft: var(--cl-ink-soft);
+  --cp-muted: var(--cl-muted);
+  --cp-line: var(--cl-line);
+  --cp-line-strong: var(--cl-line-strong);
+  --cp-primary: var(--cl-primary);
+  --cp-primary-dark: var(--cl-primary);
+  --cp-primary-soft: var(--cl-primary-soft);
+  --cp-accent: var(--cl-primary);
+  --cp-accent-soft: var(--cl-primary-soft);
+  --cp-ok: var(--cl-ok);
+  --cp-ok-soft: var(--cl-ok-soft);
+  --cp-warn: var(--cl-warn);
+  --cp-warn-soft: var(--cl-warn-soft);
+  --cp-danger: var(--cl-danger);
+  --cp-danger-soft: var(--cl-danger-soft);
+  --cp-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --cp-shadow-md: 0 10px 26px -16px rgba(15, 23, 42, 0.24);
+  --cp-shadow-lg: 0 24px 60px -24px rgba(15, 23, 42, 0.32);
+  --cp-radius-sm: 9px;
+  --cp-radius-md: 13px;
+  --cp-radius-lg: 18px;
+  --cp-radius-xl: 24px;
+}
+.client-app .alert--error {
+  background: var(--cl-warn-soft); border-color: var(--cl-line-strong); color: var(--cl-ink-soft);
+}
+.client-app .cp-alert--error {
+  background: var(--cl-warn-soft); color: var(--cl-ink-soft); border-color: var(--cl-line-strong);
+}
+.client-app .cp-page-head h1 { color: var(--cl-ink); }
+.client-app .cp-page-head p { color: var(--cl-muted); }
+.client-app .cp-btn--secondary { background: var(--cl-surface); color: var(--cl-ink); border-color: var(--cl-line-strong); }
+.client-app .cp-btn--secondary:hover:not(:disabled) { background: var(--cl-surface-2); }
+.client-app .cp-btn--ghost { color: var(--cl-ink-soft); }
+.client-app .cp-btn--ghost:hover:not(:disabled) { background: var(--cl-surface-2); }
+.client-app .cp-card { background: var(--cl-surface); border: 1px solid var(--cl-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+html[data-theme='dark'] .client-app .cp-card { box-shadow: none; }
+.client-app .cp-card__head h2 { color: var(--cl-ink); }
+.client-app .cp-card__head p, .client-app .cp-hint { color: var(--cl-muted); }
+.client-app .cp-field > span { color: var(--cl-ink-soft); }
+.client-app .cp-field input, .client-app .cp-field select, .client-app .cp-field textarea,
+.client-app .cp-input, .client-app .cp-select, .client-app .cp-textarea {
+  background: var(--cl-surface); color: var(--cl-ink); border-color: var(--cl-line-strong);
+}
+html[data-theme='dark'] .client-app .cp-field input,
+html[data-theme='dark'] .client-app .cp-field select,
+html[data-theme='dark'] .client-app .cp-field textarea { background: var(--cl-surface-2); }
+.client-app .cp-badge { border: 1px solid var(--cl-line); background: var(--cl-surface-2); color: var(--cl-ink-soft); }
+.client-app .cp-badge--success { background: var(--cl-ok-soft); color: var(--cl-ok); }
+.client-app .cp-badge--warning { background: var(--cl-warn-soft); color: var(--cl-warn); }
+.client-app .cp-badge--danger { background: var(--cl-danger-soft); color: var(--cl-danger); }
+.client-app .cp-badge--info { background: var(--cl-primary-soft); color: var(--cl-primary); }
+.client-app .cp-timeline::before { background: var(--cl-line); }
+.client-app .cp-timeline li::before { background: var(--cl-surface); border-color: var(--cl-primary); }
+.client-app .cp-timeline strong { color: var(--cl-ink); }
+.client-app .cp-timeline small { color: var(--cl-muted); }
+.client-app .cp-kv { border-color: var(--cl-line); color: var(--cl-ink); }
+.client-app .cp-kv span { color: var(--cl-muted); }
+.client-app .cp-kv strong { color: var(--cl-ink); }

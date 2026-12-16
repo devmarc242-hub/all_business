@@ -128,24 +128,26 @@ export function ReceiptsPage() {
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10, flexWrap: 'wrap' }}>
         <Link
           to="/reversements"
           style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
-            border: '1px solid #d1d5db', borderRadius: 8, background: '#ffffff',
-            color: '#000000', fontWeight: 600, textDecoration: 'none',
+            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px',
+            border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)',
+            color: 'var(--text)', fontWeight: 600, textDecoration: 'none', fontSize: 13,
           }}
         >
-          <ArrowLeft size={15} color="#000000" /> Retour
+          <ArrowLeft size={15} /> Retour
         </Link>
-        <h1 style={{ margin: 0, color: '#000000', fontSize: 22, fontWeight: 700, textDecoration: 'none' }}>Reçu</h1>
-        <Button variant="secondary" onClick={() => void openModel()}>Modèle de reçu</Button>
+        <h1 style={{ margin: 0, color: 'var(--text)', fontSize: 22, fontWeight: 700 }}>Reçu</h1>
+        <div style={{ marginLeft: 'auto' }}>
+          <Button variant="secondary" onClick={() => void openModel()}>Modèle de reçu</Button>
+        </div>
       </div>
       <section
         className="card receipts-filters"
         aria-label="Filtres des reçus"
-        style={{ display: 'flex', alignItems: 'end', gap: 8, flexWrap: 'wrap', padding: 10 }}
+        style={{ display: 'flex', alignItems: 'end', gap: 8, flexWrap: 'wrap', padding: '8px 10px 2px', marginBottom: 10, maxWidth: 420 }}
       >
         <Select
           label="Type"

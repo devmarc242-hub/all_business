@@ -1,12 +1,11 @@
 // Profil professionnel du prestataire — informations personnelles, présentation,
 // disponibilité, avis reçus et note/commentaire dès qu'une mission est terminée.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Edit3, Eye, EyeOff, Loader, MapPin, ShieldCheck, Star, MessageSquare, X } from 'lucide-react';
-import { profileApi, providersApi, reviewsApi, usersApi, type ProviderProfile, type ProviderRow, type ReviewDoc } from '../../api/endpoints';
-import { Button, Empty, PageHeader, Spinner } from '../../components/ui';
+import { Link, useParams } from 'react-router-dom';
+import { Edit3, Eye, EyeOff } from 'lucide-react';
+import { profileApi, providersApi, usersApi, type ProviderProfile, type ProviderRow } from '../../api/endpoints';
+import { Button, PageHeader, Spinner } from '../../components/ui';
 import { StatusBadge } from '../client-particulier/client-ui';
-const ENTITY_LABELS: Record<string, string> = { provider: 'Prestataire', client: 'Client', admin: 'Administrateur' };
 function ErrorMessage({ children }: { children: React.ReactNode }) { return <div className="error-msg">{children}</div>; }
 function errMessage(err: unknown): string { return err instanceof Error ? err.message : 'Erreur inconnue'; }
 import './prestataire.css';
@@ -76,37 +75,6 @@ export function ProviderProfilePage() {
   const name = useMemo(() => displayName(profile ?? (row as unknown as ProviderProfile | null)), [profile, row]);
   const kycStatus = profile?.kycStatus ?? row?.kyc_status;
 
-  /* ---------- Mes avis ---------- */
-  const [reviews, setReviews] = useState<ReviewDoc[]>([]);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [reviewForm, setReviewForm] = useState<{ rating: number; comment: string } | null>(null);
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewError, setReviewError] = useState('');
-
-  useEffect(() => {
-    if (!profile?.publicId && !row?.public_id) return;
-    const target = (profile?.publicId ?? row?.public_id) as string;
-    reviewsApi.reviewsFor(target).then((d) => {
-      setReviews(Array.isArray(d?.items) ? d.items : []);
-    }).finally(() => setReviewsLoading(false));
-  }, [profile, row]);
-
-  const submitReview = async () => {
-    if (!reviewForm || reviewForm.rating < 1 || !profile?.publicId) return;
-    setSubmittingReview(true);
-    setReviewError('');
-    try {
-      await reviewsApi.addReview(profile!.publicId, reviewForm.rating, reviewForm.comment ?? '');
-      setReviewForm(null);
-      await reviewsApi.reviewsFor(profile!.publicId).then((d) => {
-        setReviews(Array.isArray(d?.items) ? d.items : []);
-      });
-    } catch (err) {
-      setReviewError(errMessage(err) ?? 'Impossible d\u2019enregistrer votre avis.');
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
 
   /* ---------- Disponibilité ---------- */
   const [editingAvailability, setEditingAvailability] = useState(false);
@@ -234,17 +202,15 @@ export function ProviderProfilePage() {
     }
   };
 
-  const publicLink = `${window.location.origin}/prestataire/${me?.user?.publicId ?? profile?.publicId ?? ''}`;
+  const publicId = me?.user?.publicId ?? profile?.publicId ?? '';
+  const publicLink = `${window.location.origin}/professionnels/${publicId}`;
 
   if (loading) return <Spinner label="Chargement du profil..." />;
   if (error) return <ErrorMessage>{error}</ErrorMessage>;
 
   return (
     <div className="provider-profile">
-      <PageHeader
-        title="Mon profil professionnel"
-        subtitle={profile?.publicId ? `Prestataire ${displayName(profile)}` : name}
-      >
+      <PageHeader title="Mon profil professionnel">
         <div className="provider-profile__actions">
           <Button variant="secondary" onClick={() => window.location.replace('/parametres-compte')}>
             <Edit3 size={14} /> Paramètres du compte
@@ -279,14 +245,14 @@ export function ProviderProfilePage() {
               </div>
               <div className="field" style={{ marginBottom: 8 }}>
                 <span>Présentation</span>
-                <textarea value={publicForm.bio} onChange={(e) => setPublicForm({ ...publicForm, bio: e.target.value })} rows={4} />
+                <textarea value={publicForm.bio} onChange={(e) => setPublicForm({ ...publicForm, bio: e.target.value })} rows={2} />
               </div>
               <button className="btn btn--primary" disabled={savingPublic} onClick={() => void savePublic()}>{savingPublic ? 'Enregistrement...' : 'Enregistrer'}</button>
               {publicMsg && <p style={{ marginTop: 8 }}>{publicMsg}</p>}
             </div>
             {/* Bloc 3 : photo + lien */}
             <div style={{ minWidth: 220, textAlign: 'center' }}>
-              <div style={{ width: 96, height: 96, borderRadius: '50%', overflow: 'hidden', margin: '0 auto 8px', background: '#eee' }}>
+              <div style={{ width: 88, height: 88, borderRadius: '50%', overflow: 'hidden', margin: '0 auto 8px', background: 'var(--cl-surface-2)', border: '1px solid var(--cl-line)' }}>
                 {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ lineHeight: '96px', fontSize: 32 }}>{(profile?.firstName ?? 'P').charAt(0)}</span>}
               </div>
               <input ref={avatarInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => void uploadAvatar(e.target.files?.[0])} />
@@ -297,7 +263,7 @@ export function ProviderProfilePage() {
               <div style={{ fontSize: 12, wordBreak: 'break-all', marginBottom: 8 }}>{publicLink}</div>
               <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
                 <button className="btn btn--secondary" onClick={() => navigator.clipboard.writeText(publicLink)}>Copier le lien</button>
-                <a className="btn btn--primary" href={publicLink} target="_blank" rel="noreferrer">Voir ma page</a>
+                <Link className="btn btn--primary provider-profile__public-link" to={`/professionnels/${publicId}?from=profil`}>Voir ma page</Link>
               </div>
             </div>
           </div>
@@ -308,7 +274,7 @@ export function ProviderProfilePage() {
           <h3>Réalisations</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
             {realizations.map((r) => (
-              <div key={r.id} style={{ border: '1px solid #eee', borderRadius: 8, padding: 8, display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div key={r.id} style={{ border: '1px solid var(--cl-line)', borderRadius: 10, padding: 8, display: 'flex', gap: 8, alignItems: 'center', background: 'var(--cl-surface-2)' }}>
                 {r.photoFileId && <img src={`/api/v1/providers/realizations/${r.id}/photo`} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />}
                 <div style={{ flex: 1 }}>
                   <strong>{r.title}</strong>
@@ -407,7 +373,7 @@ export function ProviderProfilePage() {
           </div>
         </section>
 
-        {/* ---------- Colonne de droite : disponibilité + Mes avis + mot de passe ---------- */}
+        {/* ---------- Colonne de droite : disponibilité, adresse et mot de passe ---------- */}
         <aside className="provider-profile__right">
           <div className="provider-profile__card">
             <div className="provider-profile__row">
@@ -437,7 +403,7 @@ export function ProviderProfilePage() {
                           type="radio"
                           name="availability"
                           value={opt.value}
-                          checked={reviewForm ? false : currentAvailability?.value === opt.value}
+                          checked={currentAvailability?.value === opt.value}
                           onChange={() => {}}
                           disabled={saving}
                         />
@@ -485,90 +451,6 @@ export function ProviderProfilePage() {
             </div>
           </div>
 
-          {/* ---------- Mes avis ---------- */}
-          <div className="provider-profile__card">
-            <h3 className="provider-profile__section-title">Mes avis</h3>
-            <p className="provider-profile__help">
-              Vous ne pouvez pas laisser d\u2019avis tant qu\u2019aucune mission n\u2019est terminée avec ce prestataire.
-            </p>
-
-            {reviewsLoading ? (
-              <Spinner label="Chargement des avis..." />
-            ) : reviews.length === 0 ? (
-              <Empty>Aucun avis pour le moment.</Empty>
-            ) : (
-              <div className="provider-profile__reviews">
-                {reviews.map((r) => (
-                  <div key={r.publicId} className="provider-profile__review">
-                    <div className="provider-profile__review-head">
-                      <div className="provider-profile__review-stars">
-                        {Array.from({ length: 5 }, (_, i) => (
-                          <Star
-                            key={i}
-                            size={14}
-                            fill={i < r.rating ? 'currentColor' : 'none'}
-                            color={i < r.rating ? 'var(--star-active)' : 'var(--star-inactive)'}
-                          />
-                        ))}
-                      </div>
-                      <StatusBadge status={r.status} />
-                    </div>
-                    <p className="provider-profile__review-comment">{r.comment ?? '—'}</p>
-                    <div className="provider-profile__review-meta">
-                      <span>{ENTITY_LABELS[r.authorType ?? ''] ?? r.authorType}</span>
-                      <span className="muted">·</span>
-                      <span>{new Date(r.createdAt).toLocaleDateString('fr-FR')}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="provider-profile__review-form">
-              <h4 className="provider-profile__review-form-title">Votre avis</h4>
-              {reviewForm ? (
-                <div className="provider-profile__review-form-open">
-                  <div className="provider-profile__star-picker">
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className={`provider-profile__star ${i < reviewForm.rating ? 'provider-profile__star--on' : ''}`}
-                        onClick={() => setReviewForm((f) => (f ? { ...f, rating: i + 1 } : null))}
-                      >
-                        <Star size={22} fill={i < reviewForm.rating ? 'currentColor' : 'none'} color={i < reviewForm.rating ? 'var(--star-active)' : 'var(--star-inactive)'} />
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    className="provider-profile__review-textarea"
-                    placeholder="Décrivez votre expérience..."
-                    value={reviewForm.comment}
-                    onChange={(e) => setReviewForm((f) => (f ? { ...f, comment: e.target.value } : null))}
-                    rows={3}
-                  />
-                  <div className="provider-profile__review-form-actions">
-                    <Button variant="secondary" onClick={() => setReviewForm(null)}>
-                      Annuler
-                    </Button>
-                    <Button
-                      variant="primary"
-                     
-                      onClick={submitReview}
-                      disabled={submittingReview || reviewForm.rating < 1}
-                    >
-                      {submittingReview ? 'Envoi...' : 'Envoyer mon avis'}
-                    </Button>
-                  </div>
-                  {reviewError ? <ErrorMessage>{reviewError}</ErrorMessage> : null}
-                </div>
-              ) : (
-                <Button variant="secondary" disabled>
-                  <MessageSquare size={14} /> Laisser un avis
-                </Button>
-              )}
-            </div>
-          </div>
 
           {/* ---------- Mot de passe ---------- */}
           <div className="provider-profile__card">
@@ -586,7 +468,7 @@ export function ProviderProfilePage() {
                       onChange={(e) => setChangePasswordForm((f) => ({ ...f, current: e.target.value }))}
                       autoComplete="current-password"
                     />
-                    <button type="button" onClick={() => setPwdVisible((v) => ({ ...v, current: !v.current }))} aria-label={pwdVisible.current ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--cp-text-muted, #666)', padding: 4 }}>{pwdVisible.current ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+                    <button type="button" onClick={() => setPwdVisible((v) => ({ ...v, current: !v.current }))} aria-label={pwdVisible.current ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--cl-muted, #667085)', padding: 4 }}>{pwdVisible.current ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                   </div>
                 </div>
                 <div className={`provider-profile__field ${changePasswordForm.password !== changePasswordForm.confirm ? 'provider-profile__field--error' : ''}`}>
@@ -601,7 +483,7 @@ export function ProviderProfilePage() {
                       autoComplete="new-password"
                       placeholder="Au moins 10 caractères, majuscule + chiffre"
                     />
-                    <button type="button" onClick={() => setPwdVisible((v) => ({ ...v, password: !v.password }))} aria-label={pwdVisible.password ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--cp-text-muted, #666)', padding: 4 }}>{pwdVisible.password ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+                    <button type="button" onClick={() => setPwdVisible((v) => ({ ...v, password: !v.password }))} aria-label={pwdVisible.password ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--cl-muted, #667085)', padding: 4 }}>{pwdVisible.password ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                   </div>
                   {changePasswordForm.password && !/^[A-Za-z0-9]{10,}$/.test(changePasswordForm.password) && (
                     <small className="provider-profile__field-error">
@@ -620,7 +502,7 @@ export function ProviderProfilePage() {
                       onChange={(e) => setChangePasswordForm((f) => ({ ...f, confirm: e.target.value }))}
                       autoComplete="new-password"
                     />
-                    <button type="button" onClick={() => setPwdVisible((v) => ({ ...v, confirm: !v.confirm }))} aria-label={pwdVisible.confirm ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--cp-text-muted, #666)', padding: 4 }}>{pwdVisible.confirm ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+                    <button type="button" onClick={() => setPwdVisible((v) => ({ ...v, confirm: !v.confirm }))} aria-label={pwdVisible.confirm ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--cl-muted, #667085)', padding: 4 }}>{pwdVisible.confirm ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                   </div>
                   {changePasswordForm.confirm && changePasswordForm.password !== changePasswordForm.confirm && (
                     <small className="provider-profile__field-error">Les mots de passe ne sont pas identiques</small>

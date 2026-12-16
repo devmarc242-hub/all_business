@@ -104,7 +104,7 @@ export function ProviderEarningsPage() {
         title="Rémunérations et reversements"
         subtitle="Vos montants attendus, vos reversements effectués ou en attente et l’historique financier de vos missions."
       >
-        <Link to="/recus"><Button variant="secondary">Reçu <ArrowRight size={14} color="#000000" /></Button></Link>
+        <Link to="/recus"><Button variant="secondary">Reçu <ArrowRight size={14} /></Button></Link>
       </PageHeader>
 
       {error ? <Alert kind="error">{error}</Alert> : null}

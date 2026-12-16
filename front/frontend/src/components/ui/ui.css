@@ -1361,3 +1361,11 @@ html[data-theme='dark'] .field textarea:hover { border-color: rgba(156, 195, 238
   border: 1px solid #101d2c;
 }
 .receipt-model__verify small { color: #33475b; font-size: 11px; }
+
+/* Erreurs utilisateur neutres : plus de rouge alarmant */
+.alert--error { background: var(--c-warning-soft); color: var(--c-text); border-color: #f0d6b8; }
+.field__error { color: #9a5b13; }
+html[data-theme='dark'] .alert--error { background: rgba(245, 158, 11, 0.12); color: #f3e7d3; border-color: rgba(245, 158, 11, 0.32); }
+html[data-theme='dark'] .field__error { color: #f3c98b; }
+.error-msg { padding: 10px 12px; border-radius: 10px; border: 1px solid #f0d6b8; background: #fff7ec; color: #7a4b00; font-size: 12.8px; }
+html[data-theme='dark'] .error-msg { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.32); color: #f3e7d3; }

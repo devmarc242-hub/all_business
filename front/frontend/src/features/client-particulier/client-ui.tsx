@@ -242,8 +242,11 @@ export function ProviderAvatar({ name, index = 0 }: { name: string; index?: numb
 }
 
 export function errorMessage(err: unknown, fallback: string): string {
-  if (err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string') {
-    return (err as { message: string }).message;
+  const raw = err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
+    ? (err as { message: string }).message.trim()
+    : '';
+  if (!raw || /erreur interne|erreur du serveur|erreur http|internal server|sql|econn|stack|typeerror/i.test(raw)) {
+    return /^erreur$/i.test(raw) ? 'Erreur' : fallback;
   }
-  return fallback;
+  return raw;
 }

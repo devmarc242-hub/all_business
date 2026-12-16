@@ -162,7 +162,8 @@ export function ProviderCard({ provider }: { provider: PublicProvider }) {
           {company ? <><br />{company}</> : null}
         </div>
         <div className="ab-provider-card__rating">
-          <span className="ab-stars">✓</span> Profil vérifié
+          <span className="ab-stars">{provider.kycStatus === 'approved' ? '✓' : '•'}</span>{' '}
+          {provider.kycStatus === 'approved' ? 'Profil vérifié' : 'Profil en cours de vérification'}
           {provider.yearsExperience ? ` · ${provider.yearsExperience} an${provider.yearsExperience > 1 ? 's' : ''} d'expérience` : ''}
           {provider.averageRating != null && (provider.reviewCount ?? 0) > 0 ? (
             <> · <span className="ab-stars">{'★'.repeat(Math.round(provider.averageRating))}{'☆'.repeat(Math.max(0, 5 - Math.round(provider.averageRating)))}</span> {provider.averageRating.toFixed(1).replace('.', ',')} ({provider.reviewCount} avis)</>

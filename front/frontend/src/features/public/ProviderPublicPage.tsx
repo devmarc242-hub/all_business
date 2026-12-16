@@ -2,7 +2,7 @@
 // Aucune coordonnée personnelle n'est exposée : le contact passe par le parcours
 // centralisé d'All Business (« Contacter ce prestataire »).
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, resolveApiUrl } from '../../api/client';
 import { publicProvidersApi, type ProviderReview, type PublicProvider } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
@@ -28,6 +28,8 @@ function stars(rating: number): string {
 
 export function ProviderPublicPage() {
   const { publicId = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const fromProfil = searchParams.get('from') === 'profil';
   const { user, status: authStatus } = useAuth();
   const [provider, setProvider] = useState<PublicProvider | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -113,7 +115,9 @@ export function ProviderPublicPage() {
 
       <main>
         <div className="ab-pub__wrap ab-profile">
-          <Link className="ab-back-link" to="/professionnels">← Retour à l'annuaire</Link>
+          <Link className="ab-back-link" to={fromProfil ? '/profil' : '/professionnels'}>
+            {fromProfil ? '← Retour au profil professionnel' : "← Retour à l'annuaire"}
+          </Link>
 
           {loading ? <div className="ab-empty">Chargement du profil…</div> : null}
 
@@ -142,7 +146,8 @@ export function ProviderPublicPage() {
                   {location ? <div className="ab-profile__location">⌖ {location}</div> : null}
                   {company ? <div className="ab-profile__company">Entreprise : <b>{company}</b></div> : null}
                   <div className="ab-profile__rating">
-                    <span className="ab-stars">✓</span> Profil vérifié
+                    <span className="ab-stars">{provider.kycStatus === 'approved' ? '✓' : '•'}</span>{' '}
+                    {provider.kycStatus === 'approved' ? 'Profil vérifié' : 'Profil en cours de vérification'}
                     {professional?.availability ? ` · ${AVAILABILITY_LABELS[professional.availability] ?? professional.availability}` : ''}
                     {reviewAverage !== null ? (
                       <> · <span className="ab-stars">{stars(reviewAverage)}</span> {reviewAverage.toFixed(1).replace('.', ',')} ({reviews.length} avis)</>

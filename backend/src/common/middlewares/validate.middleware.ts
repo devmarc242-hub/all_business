@@ -11,7 +11,11 @@ export function validate(schema: ZodType, source: 'body' | 'query' | 'params' = 
         field: i.path.join('.') || source,
         message: i.message,
       }));
-      next(AppError.validation('Données invalides', details));
+      // Message principal compréhensible : on privilégie la nationalité (règle métier
+      // explicite), puis le premier message personnalisé plutôt que le libellé générique.
+      const nationalityIssue = details.find((d) => d.field === 'profileDetails.nationality');
+      const customIssue = details.find((d) => d.message && !/^(Required|Invalid input|Expected|Invalid enum)/i.test(d.message));
+      next(AppError.validation(nationalityIssue?.message ?? customIssue?.message ?? 'Données invalides', details));
       return;
     }
     // Sanitisé : seules les clés du schéma sont conservées.

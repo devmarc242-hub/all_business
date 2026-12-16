@@ -166,10 +166,10 @@ export function ProviderMissionsPage() {
             >
               <span className="pv-stat__top">
                 <span className="pv-stat__icon"><Icon size={17} /></span>
-                <span className="pv-tab__count">{b.count}</span>
+                <span className="pv-badge-count">{b.count}</span>
               </span>
-              <span className="pv-stat__value">{b.count}</span>
               <span className="pv-stat__label">{b.label}</span>
+              <span className="pv-stat__foot">{active ? 'Filtre actif' : 'Cliquer pour filtrer'}</span>
             </button>
           );
         })}
@@ -186,9 +186,6 @@ export function ProviderMissionsPage() {
             aria-label="Rechercher une mission"
           />
         </label>
-        <button type="button" className="btn btn--primary btn--sm" onClick={() => undefined}>
-          Rechercher
-        </button>
         <button
           type="button"
           className="btn btn--secondary btn--sm"

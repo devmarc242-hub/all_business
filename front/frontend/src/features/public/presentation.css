@@ -1787,3 +1787,46 @@ html[data-theme='dark'] .ab-pub .ab-sector-chip {
   border-color: #dc2626;
   color: #ffffff;
 }
+
+/* ---------- Améliorations vitrine : prestataires (5 par ligne) et autres secteurs ---------- */
+.ab-provider-grid--featured { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.ab-provider-grid--featured .ab-provider-card {
+  display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 16px;
+  background: var(--ab-surface, #fff); border-color: var(--ab-line);
+}
+.ab-provider-grid--featured .ab-provider-card__thumb,
+.ab-provider-grid--featured .ab-provider-card__avatar {
+  width: 100%; height: 142px; border-radius: 0; flex: none;
+}
+.ab-provider-grid--featured .ab-provider-card__info {
+  padding: 13px 13px 14px; align-items: flex-start; justify-content: flex-start; flex: 1; gap: 0;
+}
+.ab-provider-grid--featured .ab-provider-card__info h3 { font-size: 14px; line-height: 1.3; margin-bottom: 5px; }
+.ab-provider-grid--featured .ab-provider-card__job { font-size: 11.5px; margin-bottom: 6px; }
+.ab-provider-grid--featured .ab-provider-card__meta { font-size: 10.8px; margin-bottom: 6px; }
+.ab-provider-grid--featured .ab-provider-card__rating { font-size: 10.6px; margin-bottom: 10px; line-height: 1.45; }
+.ab-provider-grid--featured .ab-card-link { width: 100%; justify-content: center; margin-top: auto; padding: 7px 10px; font-size: 12.5px; }
+.ab-other-sectors {
+  margin-top: 24px; padding: 16px 18px; border: 1px solid var(--ab-line); border-radius: 15px;
+  background: var(--ab-surface, #fff); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+}
+.ab-other-sectors__label { font-size: 13px; font-weight: 800; color: var(--ab-ink, #172033); white-space: nowrap; }
+.ab-other-sectors__list { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+.ab-other-sector-btn {
+  display: inline-flex; align-items: center; padding: 7px 13px; border-radius: 999px;
+  border: 1px solid var(--ab-line); background: var(--ab-bg, #f7f7fa); color: var(--ab-ink, #172033);
+  font-size: 12px; font-weight: 700; text-decoration: none; transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.ab-other-sector-btn:hover { background: var(--ab-brand); border-color: var(--ab-brand); color: #fff; }
+html[data-theme='dark'] .ab-other-sectors { background: #131f31; border-color: #24334a; }
+html[data-theme='dark'] .ab-other-sectors__label { color: #eef3fa; }
+html[data-theme='dark'] .ab-other-sector-btn { background: #0f1a29; border-color: #2a3a52; color: #dbe6f5; }
+html[data-theme='dark'] .ab-other-sector-btn:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
+@media (max-width: 1220px) { .ab-provider-grid--featured { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .ab-provider-grid--featured { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .ab-provider-grid--featured { grid-template-columns: 1fr; }
+  .ab-provider-grid--featured .ab-provider-card__thumb,
+  .ab-provider-grid--featured .ab-provider-card__avatar { height: 180px; }
+  .ab-other-sectors { padding: 14px; }
+}

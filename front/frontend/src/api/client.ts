@@ -148,12 +148,15 @@ export async function apiDownload(path: string, fallbackName: string): Promise<v
     onUnauthorized?.();
   }
   if (!res.ok) {
-    let message = `Erreur HTTP ${res.status}`;
+    let message = 'Erreur';
     let code = 'download_error';
     try {
       const payload = (await res.json()) as ApiResponse<{ error?: { message?: string; code?: string } } | null>;
       if (payload && typeof payload === 'object' && 'error' in payload && payload.error) {
-        message = payload.error.message ?? message;
+        const raw = payload.error.message ?? '';
+        message = res.status >= 500 || !raw || /erreur interne|erreur du serveur|erreur http|sql|econn|stack/i.test(raw)
+          ? 'Erreur'
+          : raw;
         code = payload.error.code ?? code;
       }
     } catch {
@@ -235,7 +238,10 @@ export async function apiUpload<T>(path: string, file: File, extraFields: Record
       tokenStore.set(null);
       onUnauthorized?.();
     }
-    const message = payload && 'error' in payload ? payload.error.message : `Erreur HTTP ${res.status}`;
+    const raw = payload && 'error' in payload ? payload.error.message : '';
+    const message = res.status >= 500 || !raw || /erreur interne|erreur du serveur|erreur http|sql|econn|stack/i.test(raw)
+      ? 'Erreur'
+      : raw;
     const code = payload && 'error' in payload ? payload.error.code : 'upload_error';
     throw new ApiError(res.status, code, message, payload && 'error' in payload ? payload.error.details : undefined);
   }
@@ -286,8 +292,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       onUnauthorized?.();
     }
     const isLogin = path === '/auth/login';
-    const rawMessage = payload && 'error' in payload ? payload.error.message : `Erreur HTTP ${res.status}`;
-    const message = res.status === 401 && !isLogin ? '' : rawMessage;
+    const rawMessage = payload && 'error' in payload ? payload.error.message : '';
+    const safeMessage = res.status >= 500 || !rawMessage || /erreur interne|erreur du serveur|erreur http|sql|econn|stack/i.test(rawMessage)
+      ? 'Erreur'
+      : rawMessage;
+    const message = res.status === 401 && !isLogin ? '' : safeMessage;
     const code = payload && 'error' in payload ? payload.error.code : 'http_error';
     throw new ApiError(res.status, code, message, payload && 'error' in payload ? payload.error.details : undefined);
   }
