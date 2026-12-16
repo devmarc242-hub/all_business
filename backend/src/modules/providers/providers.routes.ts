@@ -36,6 +36,7 @@ const profileSchema = z.object({
   isVisible: z.boolean().optional(),
   city: z.string().trim().max(80).optional(),
   zone: z.string().trim().max(120).optional(),
+  businessName: z.string().trim().max(160).optional(),
   legalName: z.string().trim().max(160).optional(),
   bio: z.string().trim().max(1000).optional(),
   yearsExperience: z.number().int().min(0).max(60).nullable().optional(),
@@ -44,6 +45,8 @@ const profileSchema = z.object({
   /** Informations professionnelles complémentaires (7.2) : conservées dans
    *  users.profile_details.professional et exploitables par les opérations. */
   professionalTitle: z.string().trim().max(120).optional(),
+  specialty: z.string().trim().max(120).optional(),
+  domain: z.string().trim().max(120).optional(),
   qualifications: z.array(z.string().trim().min(2).max(160)).max(20).optional(),
   certifications: z.array(z.string().trim().min(2).max(160)).max(20).optional(),
   trainings: z.array(z.string().trim().min(2).max(200)).max(20).optional(),
@@ -68,6 +71,8 @@ function cleanMoneyNumber(value: string): string | null {
 
 interface ProfessionalDetails {
   professionalTitle?: string | null;
+  specialty?: string | null;
+  domain?: string | null;
   qualifications?: string[];
   certifications?: string[];
   trainings?: string[];
@@ -88,6 +93,8 @@ function readProfessional(details: unknown): ProfessionalDetails {
       : [];
   return {
     professionalTitle: typeof p.professionalTitle === 'string' ? p.professionalTitle : null,
+    specialty: typeof p.specialty === 'string' ? p.specialty : null,
+    domain: typeof p.domain === 'string' ? p.domain : null,
     qualifications: strings(p.qualifications),
     certifications: strings(p.certifications),
     trainings: strings(p.trainings),
@@ -262,10 +269,16 @@ providersRouter.put('/me', authenticate, validate(profileSchema), async (req, re
         [body.city ?? null, body.zone ?? null, auth.id],
       );
     }
+    // Raison sociale / nom professionnel.
+    if (body.businessName !== undefined) {
+      await conn.query('UPDATE users SET business_name = ? WHERE id = ?', [body.businessName ?? null, auth.id]);
+    }
     // Informations professionnelles complémentaires : le JSON est fusionné, les
     // champs non transmis restent inchangés (aucune perte de données).
     const professional: Record<string, unknown> = {};
     if (body.professionalTitle !== undefined) professional.professionalTitle = body.professionalTitle;
+    if (body.specialty !== undefined) professional.specialty = body.specialty;
+    if (body.domain !== undefined) professional.domain = body.domain;
     if (body.qualifications !== undefined) professional.qualifications = body.qualifications;
     if (body.certifications !== undefined) professional.certifications = body.certifications;
     if (body.trainings !== undefined) professional.trainings = body.trainings;
