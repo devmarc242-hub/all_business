@@ -126,11 +126,15 @@ export function ProviderPublicPage() {
 
           {!loading && (notFound || !provider) ? (
             <div className="ab-empty">
-              Ce profil n'est pas disponible publiquement.
-              <div style={{ marginTop: 16, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <Link className="ab-btn ab-btn--primary" to="/professionnels">Voir l'annuaire</Link>
-                <Link className="ab-btn ab-btn--outline" to="/">Retour à l'accueil</Link>
-              </div>
+              {fromProfil
+                ? "Impossible d'afficher votre page publique pour le moment. Vérifiez que votre profil est complet, puis réessayez."
+                : "Ce profil n'est pas disponible publiquement."}
+              {!fromProfil ? (
+                <div style={{ marginTop: 16, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <Link className="ab-btn ab-btn--primary" to="/professionnels">Voir l'annuaire</Link>
+                  <Link className="ab-btn ab-btn--outline" to="/">Retour à l'accueil</Link>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
