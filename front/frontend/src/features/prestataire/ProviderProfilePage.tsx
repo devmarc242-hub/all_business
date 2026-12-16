@@ -27,7 +27,7 @@ export function ProviderProfilePage() {
   const [error, setError] = useState('');
 
   const [me, setMe] = useState<any>(null);
-  const [publicForm, setPublicForm] = useState({ isVisible: true, professionalTitle: '', city: '', zone: '', bio: '' });
+  const [publicForm, setPublicForm] = useState({ isVisible: true, professionalTitle: '', businessName: '', specialty: '', domain: '', city: '', zone: '', bio: '' });
   const [savingPublic, setSavingPublic] = useState(false);
   const [publicMsg, setPublicMsg] = useState('');
   const [realizations, setRealizations] = useState<any[]>([]);
@@ -39,6 +39,12 @@ export function ProviderProfilePage() {
   const [addingReal, setAddingReal] = useState(false);
   const [realMsg, setRealMsg] = useState('');
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [cropSrc, setCropSrc] = useState('');
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropX, setCropX] = useState(0);
+  const [cropY, setCropY] = useState(0);
+  const cropImageRef = useRef<HTMLImageElement | null>(null);
   const avatarUrl = useAvatarUrl(me?.user?.avatarUrl ?? null);
 
   const refreshMe = async () => {
@@ -50,6 +56,9 @@ export function ProviderProfilePage() {
       setPublicForm({
         isVisible: Boolean((raw as any)?.isVisible ?? true),
         professionalTitle: String(prof?.professionalTitle ?? ''),
+        businessName: String(p?.businessName ?? ''),
+        specialty: String(prof?.specialty ?? ''),
+        domain: String(prof?.domain ?? ''),
         city: String(p?.city ?? ''),
         zone: String(p?.zone ?? ''),
         bio: String((raw as any)?.profile?.bio ?? ''),
@@ -84,17 +93,21 @@ export function ProviderProfilePage() {
   const [editingAvailability, setEditingAvailability] = useState(false);
   const [editingAvailabilityError, setEditingAvailabilityError] = useState('');
   const availabilityOptions = [
-    { value: 'fulltime', label: 'Disponible' },
-    { value: 'parttime', label: 'Partiellement disponible' },
+    { value: 'available', label: 'Disponible' },
+    { value: 'busy', label: 'Occupé' },
     { value: 'unavailable', label: 'Indisponible' },
   ] as const;
+  const [availabilityChoice, setAvailabilityChoice] = useState<string>('');
   const currentAvailability = useMemo(() => {
     const raw = profile?.availability ?? row?.work_mode ?? '';
-    if (raw === 'fulltime') return availabilityOptions[0];
-    if (raw === 'parttime') return availabilityOptions[1];
+    if (raw === 'available' || raw === 'fulltime') return availabilityOptions[0];
+    if (raw === 'busy' || raw === 'parttime') return availabilityOptions[1];
     if (raw === 'unavailable' || raw === 'on_demandé') return availabilityOptions[2];
     return null;
   }, [profile, row]);
+  useEffect(() => {
+    setAvailabilityChoice(currentAvailability?.value ?? 'available');
+  }, [currentAvailability]);
 
   const saveAvailability = async (next: typeof availabilityOptions[number]) => {
     if (!profile?.publicId) return;
@@ -140,10 +153,13 @@ export function ProviderProfilePage() {
     try {
       await providersApi.updateMe({
         isVisible: publicForm.isVisible,
+        businessName: publicForm.businessName,
         city: publicForm.city,
         zone: publicForm.zone,
         bio: publicForm.bio,
-        professional: { professionalTitle: publicForm.professionalTitle },
+        professionalTitle: publicForm.professionalTitle,
+        specialty: publicForm.specialty,
+        domain: publicForm.domain,
       });
       await refreshMe();
       setPublicMsg('Informations enregistrées.');
@@ -156,11 +172,47 @@ export function ProviderProfilePage() {
 
   const uploadAvatar = async (file: File | undefined) => {
     if (!file) return;
+    const url = URL.createObjectURL(file);
+    setCropSrc(url);
+    setCropZoom(1);
+    setCropX(0);
+    setCropY(0);
+    setCropOpen(true);
+  };
+
+  const closeCrop = () => {
+    setCropOpen(false);
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc('');
+    if (avatarInputRef.current) avatarInputRef.current.value = '';
+  };
+
+  const saveCroppedAvatar = async () => {
+    if (!cropImageRef.current) return;
     setSaving(true);
     setError('');
     try {
+      const image = cropImageRef.current;
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas indisponible');
+      const scale = cropZoom;
+      const drawWidth = image.naturalWidth * scale;
+      const drawHeight = image.naturalHeight * scale;
+      const x = (size - drawWidth) / 2 + cropX;
+      const y = (size - drawHeight) / 2 + cropY;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(image, x, y, drawWidth, drawHeight);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (!blob) throw new Error('Recadrage impossible');
+      const file = new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
       await usersApi.uploadAvatar(file);
       await refreshMe();
+      closeCrop();
     } catch (err) {
       setError(errMessage(err) ?? 'Impossible de mettre à jour la photo.');
     } finally {
@@ -262,8 +314,20 @@ export function ProviderProfilePage() {
                 Profil visible dans l'annuaire
               </label>
               <div className="field" style={{ marginBottom: 8 }}>
-                <span>Métier</span>
-                <input value={publicForm.professionalTitle} onChange={(e) => setPublicForm({ ...publicForm, professionalTitle: e.target.value })} placeholder="Métier exercé" />
+                <span>Profil</span>
+                <input value={publicForm.professionalTitle} onChange={(e) => setPublicForm({ ...publicForm, professionalTitle: e.target.value })} placeholder="Profil professionnel" />
+              </div>
+              <div className="field" style={{ marginBottom: 8 }}>
+                <span>Entreprise</span>
+                <input value={publicForm.businessName} onChange={(e) => setPublicForm({ ...publicForm, businessName: e.target.value })} placeholder="Nom de l'entreprise" />
+              </div>
+              <div className="field" style={{ marginBottom: 8 }}>
+                <span>Spécialité</span>
+                <input value={publicForm.specialty} onChange={(e) => setPublicForm({ ...publicForm, specialty: e.target.value })} placeholder="Spécialité" />
+              </div>
+              <div className="field" style={{ marginBottom: 8 }}>
+                <span>Domaine</span>
+                <input value={publicForm.domain} onChange={(e) => setPublicForm({ ...publicForm, domain: e.target.value })} placeholder="Domaine d'intervention" />
               </div>
               <div className="field" style={{ marginBottom: 8 }}>
                 <span>Ville</span>
@@ -396,7 +460,7 @@ export function ProviderProfilePage() {
 
           {/* Partie facultative : justificatif de formation/compétence */}
           <div className="provider-profile__proof card">
-            <h3 className="provider-profile__section-title">Justificatif professionnel <span className="muted">(facultatif)</span></h3>
+            <h3 className="provider-profile__section-title">Justificatif professionnel</h3>
             <p className="provider-profile__help">Importez une image ou un document attestant d\u2019une formation ou d\u2019une compétence professionnelle.</p>
             <input
               type="file"
@@ -448,8 +512,8 @@ export function ProviderProfilePage() {
                           type="radio"
                           name="availability"
                           value={opt.value}
-                          checked={currentAvailability?.value === opt.value}
-                          onChange={() => {}}
+                          checked={availabilityChoice === opt.value}
+                          onChange={() => setAvailabilityChoice(opt.value)}
                           disabled={saving}
                         />
                         <span>{opt.label}</span>
@@ -464,8 +528,8 @@ export function ProviderProfilePage() {
                       variant="primary"
                      
                       onClick={() => {
-                        if (!currentAvailability) return;
-                        saveAvailability(currentAvailability);
+                        const selected = availabilityOptions.find((o) => o.value === availabilityChoice) ?? availabilityOptions[0];
+                        saveAvailability(selected);
                       }}
                       disabled={saving}
                     >
@@ -564,13 +628,38 @@ export function ProviderProfilePage() {
                 {changePasswordError ? <ErrorMessage>{changePasswordError}</ErrorMessage> : null}
               </div>
             ) : (
-              <Button variant="secondary" onClick={() => setChangingPassword(true)}>
+              <button type="button" className="provider-profile__password-button" onClick={() => setChangingPassword(true)}>
                 <Edit3 size={14} /> Changer le mot de passe
-              </Button>
+              </button>
             )}
           </div>
         </aside>
       </div>
+
+      {cropOpen ? (
+        <div className="provider-profile__crop-overlay" role="dialog" aria-modal="true">
+          <div className="provider-profile__crop-modal">
+            <h3>Recadrer la photo</h3>
+            <div className="provider-profile__crop-frame">
+              {cropSrc ? (
+                <img
+                  ref={cropImageRef}
+                  src={cropSrc}
+                  alt="Aperçu"
+                  style={{ transform: `translate(${cropX}px, ${cropY}px) scale(${cropZoom})`, transformOrigin: 'center center' }}
+                />
+              ) : null}
+            </div>
+            <label>Zoom <input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={(e) => setCropZoom(Number(e.target.value))} /></label>
+            <label>Horizontal <input type="range" min="-128" max="128" step="1" value={cropX} onChange={(e) => setCropX(Number(e.target.value))} /></label>
+            <label>Vertical <input type="range" min="-128" max="128" step="1" value={cropY} onChange={(e) => setCropY(Number(e.target.value))} /></label>
+            <div className="provider-profile__crop-actions">
+              <button type="button" className="btn btn--secondary" onClick={closeCrop}>Annuler</button>
+              <button type="button" className="btn btn--primary" onClick={() => void saveCroppedAvatar()} disabled={saving}>{saving ? 'Enregistrement...' : 'Enregistrer'}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
