@@ -629,6 +629,7 @@ export const providersApi = {
       ? apiUpload<{ id: number; title: string; description: string | null; photoFileId: string | null }>('/providers/me/realizations', file, { title, ...(description ? { description } : {}) })
       : apiRequest<{ id: number; title: string; description: string | null; photoFileId: string | null }>('/providers/me/realizations', { method: 'POST', body: { title, ...(description ? { description } : {}) } }),
   deleteRealization: (id: number) => apiRequest<unknown>(`/providers/me/realizations/${id}`, { method: 'DELETE' }),
+  updateRealization: (id: number, title: string, description?: string) => apiRequest<{ updated: boolean }>(`/providers/me/realizations/${id}`, { method: 'PUT', body: { title, description } }),
 };
 
 /** Fiche publique d'un prestataire — vitrine accessible sans connexion.

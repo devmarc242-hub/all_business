@@ -32,6 +32,10 @@ export function ProviderProfilePage() {
   const [publicMsg, setPublicMsg] = useState('');
   const [realizations, setRealizations] = useState<any[]>([]);
   const [realForm, setRealForm] = useState({ title: '', description: '', file: null as File | null });
+  const [editingRealId, setEditingRealId] = useState<number | null>(null);
+  const [editRealTitle, setEditRealTitle] = useState('');
+  const [editRealDesc, setEditRealDesc] = useState('');
+  const [savingReal, setSavingReal] = useState(false);
   const [addingReal, setAddingReal] = useState(false);
   const [realMsg, setRealMsg] = useState('');
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -202,6 +206,35 @@ export function ProviderProfilePage() {
     }
   };
 
+  const startEditRealization = (r: any) => {
+    setEditingRealId(Number(r.id));
+    setEditRealTitle(String(r.title ?? ''));
+    setEditRealDesc(String(r.description ?? ''));
+    setRealMsg('');
+  };
+
+  const cancelEditRealization = () => {
+    setEditingRealId(null);
+    setEditRealTitle('');
+    setEditRealDesc('');
+  };
+
+  const saveRealization = async (id: number) => {
+    if (!editRealTitle.trim()) { setRealMsg('Titre obligatoire'); return; }
+    setSavingReal(true);
+    setRealMsg('');
+    try {
+      await providersApi.updateRealization(id, editRealTitle.trim(), editRealDesc.trim() || undefined);
+      cancelEditRealization();
+      await refreshMe();
+      setRealMsg('Réalisation mise à jour.');
+    } catch (err) {
+      setRealMsg(errMessage(err) ?? 'Erreur');
+    } finally {
+      setSavingReal(false);
+    }
+  };
+
   const publicId = me?.user?.publicId ?? profile?.publicId ?? '';
   const publicLink = `${window.location.origin}/professionnels/${publicId}`;
 
@@ -274,14 +307,26 @@ export function ProviderProfilePage() {
           <h3>Réalisations</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
             {realizations.map((r) => (
-              <div key={r.id} style={{ border: '1px solid var(--cl-line)', borderRadius: 10, padding: 8, display: 'flex', gap: 8, alignItems: 'center', background: 'var(--cl-surface-2)' }}>
-                {r.photoFileId && <img src={`/api/v1/providers/realizations/${r.id}/photo`} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />}
-                <div style={{ flex: 1 }}>
-                  <strong>{r.title}</strong>
-                  {r.description && <p style={{ margin: 0, fontSize: 13 }}>{r.description}</p>}
+              editingRealId === Number(r.id) ? (
+                <div key={r.id} style={{ border: '1px solid var(--cl-line)', borderRadius: 10, padding: 8, display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--cl-surface-2)' }}>
+                  <input value={editRealTitle} onChange={(e) => setEditRealTitle(e.target.value)} placeholder="Titre (obligatoire)" />
+                  <textarea value={editRealDesc} onChange={(e) => setEditRealDesc(e.target.value)} placeholder="Description (facultative)" rows={2} />
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button className="btn btn--primary" disabled={savingReal} onClick={() => void saveRealization(Number(r.id))}>{savingReal ? 'Enregistrement...' : 'Enregistrer'}</button>
+                    <button className="btn btn--secondary" onClick={cancelEditRealization}>Annuler</button>
+                  </div>
                 </div>
-                <button className="btn btn--secondary" onClick={() => void deleteRealization(r.id)}>Supprimer</button>
-              </div>
+              ) : (
+                <div key={r.id} style={{ border: '1px solid var(--cl-line)', borderRadius: 10, padding: 8, display: 'flex', gap: 8, alignItems: 'center', background: 'var(--cl-surface-2)' }}>
+                  {r.photoFileId && <img src={`/api/v1/providers/realizations/${r.id}/photo`} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />}
+                  <div style={{ flex: 1 }}>
+                    <strong>{r.title}</strong>
+                    {r.description && <p style={{ margin: 0, fontSize: 13 }}>{r.description}</p>}
+                  </div>
+                  <button className="btn btn--secondary" onClick={() => startEditRealization(r)}>Modifier</button>
+                  <button className="btn btn--secondary" onClick={() => void deleteRealization(r.id)}>Supprimer</button>
+                </div>
+              )
             ))}
           </div>
           <details>

@@ -40,16 +40,6 @@ export function LoginPage({ onClose }: LoginPageProps = {}) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [pwShown, setPwShown] = useState(false);
-  const [forgotMode, setForgotMode] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState('');
-  const forgotStatus: Record<string, string> = {
-    sent: 'Un nouveau mot de passe vient de partir à cette adresse : relisez-la.',
-    received: 'Un nouveau mot de passe vient de partir à cette adresse : relisez-la.',
-    failed: "Échec d'envoi au fournisseur e-mail. Votre mot de passe n'a pas changé — réessayez.",
-    not_configured: "Aucun serveur e-mail n'est configuré sur cette instance : aucun changement effectué.",
-    no_email: 'Aucun e-mail pour ce compte (créé par téléphone) — contactez le support.',
-  };
-  const [forgotMsg, setForgotMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -79,56 +69,10 @@ export function LoginPage({ onClose }: LoginPageProps = {}) {
     }
   };
 
-  const submitForgot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    setForgotMsg('');
-    try {
-      const res = await authApi.forgotPassword(forgotEmail.trim());
-      setForgotMsg(forgotStatus[res.status ?? 'failed'] ?? forgotStatus.failed);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Demande impossible — réessayez. Aucun mot de passe n'a été modifié.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const closeToPresentation = () => {
     if (onClose) { onClose(); return; }
     navigate('/', { replace: true });
   };
-
-  if (forgotMode) {
-    return (
-      <div className="auth-page auth-page--dialog">
-        <form className="auth-card auth-card--dialog auth-card--forgot" onSubmit={submitForgot}>
-          <button type="button" className="auth-x" onClick={() => setForgotMode(false)} aria-label="Retour à la connexion">×</button>
-          <span className="auth-eyebrow">RÉCUPÉRATION</span>
-          <h1>Mot de passe oublié</h1>
-          <p className="auth-card__lead">
-            Indiquez votre adresse e-mail : un nouveau mot de passe est créé et envoyé automatiquement.
-          </p>
-          {error ? <Alert kind="error">{error}</Alert> : null}
-          {forgotMsg ? <Alert kind="success">{forgotMsg}</Alert> : null}
-          <label className="field" style={{ textAlign: 'left' }}>
-            <span>Adresse e-mail *</span>
-            <input id="forgot-identifier" name="email" type="text" inputMode="email" value={forgotEmail}
-              onChange={(e) => setForgotEmail(e.target.value)} required autoComplete="email"
-              placeholder="vous@exemple.com" />
-          </label>
-          <div className="auth-actions auth-actions--center">
-            <Button type="submit" className="auth-btn--next" disabled={busy || !forgotEmail.trim()}>
-              Recevoir un mot de passe
-            </Button>
-          </div>
-          <p className="auth-card__footer" style={{ textAlign: 'center' }}>
-            <Link to="/login" className="linklike" onClick={(e) => { e.preventDefault(); setForgotMode(false); }}>← Retour à la connexion</Link>
-          </p>
-        </form>
-      </div>
-    );
-  }
 
   return (
     <div className="auth-page auth-page--dialog">
@@ -165,4 +109,4 @@ export function LoginPage({ onClose }: LoginPageProps = {}) {
       </form>
     </div>
   );
-}
+}

@@ -945,6 +945,22 @@ providersRouter.delete('/me/realizations/:id', authenticate, async (req, res) =>
   ok(res, { deleted: true });
 });
 
+providersRouter.put('/me/realizations/:id', authenticate, async (req, res) => {
+  const auth = req.auth!;
+  const profile = await queryOne<{ id: number }>('SELECT id FROM provider_profiles WHERE user_id = ?', [auth.id]);
+  if (!profile) throw AppError.notFound('Profil prestataire introuvable');
+  const title = String(req.body?.title ?? '').trim();
+  if (!title) throw AppError.badRequest('Titre obligatoire');
+  const description = req.body?.description ? String(req.body.description).trim().slice(0, 500) : null;
+  const result = await execute(
+    null,
+    'UPDATE provider_realizations SET title = ?, description = ? WHERE id = ? AND provider_profile_id = ?',
+    [title, description, req.params.id, profile.id],
+  );
+  if (!result.affectedRows) throw AppError.notFound('Réalisation introuvable');
+  ok(res, { updated: true, title, description });
+});
+
 // Servir la photo d'une réalisation (public)
 providersRouter.get('/realizations/:id/photo', async (req, res) => {
   const row = await queryOne<{ storage_path: string; mime_type: string }>(

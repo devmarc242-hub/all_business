@@ -247,8 +247,8 @@ export function ProviderPublicPage() {
                     </p>
                   )}
 
-                  <h2 style={{ marginTop: 27 }}>Laisser un avis</h2>
-                  {authStatus === 'authenticated' && user ? (
+                  {!fromProfil ? <h2 style={{ marginTop: 27 }}>Laisser un avis</h2> : null}
+                  {!fromProfil && authStatus === 'authenticated' && user ? (
                     reviewFormState === 'sent' ? (
                       <div className="ab-note" role="status">Merci ! Votre avis a été publié.</div>
                     ) : (
@@ -298,7 +298,7 @@ export function ProviderPublicPage() {
                         </button>
                       </div>
                     )
-                  ) : (
+                  ) : fromProfil ? null : (
                     <p>
                       Vous avez fait réaliser une mission par ce prestataire ?{' '}
                       <Link to={`/login?redirect=${encodeURIComponent(`/professionnels/${publicId}`)}`} className="ab-inline-link">
@@ -309,6 +309,7 @@ export function ProviderPublicPage() {
                   )}
                 </div>
 
+                {!fromProfil ? (
                 <aside className="ab-profile__side">
                   <h2>Contacter ce prestataire</h2>
                   <p>
@@ -325,6 +326,7 @@ export function ProviderPublicPage() {
                     Les coordonnées personnelles du prestataire ne sont pas affichées publiquement.
                   </p>
                 </aside>
+                ) : null}
               </div>
             </>
           ) : null}

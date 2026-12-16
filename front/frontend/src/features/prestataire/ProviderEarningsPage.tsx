@@ -2,7 +2,7 @@
 // reversements préparés par le responsable financier.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Banknote, Clock3, Download, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowRight, Banknote, Download, TrendingUp, Wallet } from "lucide-react";
 import { ApiError } from '../../api/client';
 import { payoutsApi, receiptsApi, missionsApi, type MissionDetail, type PayoutItem } from '../../api/endpoints';
 import { Alert, Badge, Button, PageHeader, Spinner } from '../../components/ui';
@@ -122,12 +122,6 @@ export function ProviderEarningsPage() {
           <span className="pv-stat__value">{formatFcfa(totals.paid)}</span>
           <span className="pv-stat__label">Reversements effectués</span>
           <span className="pv-stat__foot">Confirmés et payés</span>
-        </div>
-        <div className="pv-stat" style={{ cursor: 'default' }}>
-          <span className="pv-stat__top"><span className="pv-stat__icon"><Clock3 size={17} /></span></span>
-          <span className="pv-stat__value">{formatFcfa(totals.pending)}</span>
-          <span className="pv-stat__label">Reversements en attente</span>
-          <span className="pv-stat__foot">Préparation ou validation financière</span>
         </div>
         <div className="pv-stat" style={{ cursor: 'default' }}>
           <span className="pv-stat__top"><span className="pv-stat__icon"><Banknote size={17} /></span></span>
