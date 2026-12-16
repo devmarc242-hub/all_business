@@ -220,6 +220,23 @@ providersRouter.get('/me', authenticate, async (req, res) => {
   });
 });
 
+/** GET /api/v1/providers/me/public-preview — aperçu de sa propre fiche publique, même si elle n'est pas encore visible dans l'annuaire. */
+providersRouter.get('/me/public-preview', authenticate, async (req, res) => {
+  const rows = await query<PublicProviderRow[]>(
+    `SELECT COALESCE(p.id, 0) AS profile_id, u.public_id, u.first_name, u.last_name, u.business_name,
+            u.city, u.zone, u.avatar_url, u.profile_details,
+            p.legal_name, p.bio, p.years_experience,
+            (SELECT kc.status FROM kyc_cases kc WHERE kc.user_id = u.id AND kc.case_type = 'provider' ORDER BY kc.id DESC LIMIT 1) AS kyc_status
+     FROM users u
+     LEFT JOIN provider_profiles p ON p.user_id = u.id
+     WHERE u.id = ? AND u.account_type = 'provider'`,
+    [req.auth!.id],
+  );
+  if (rows.length === 0) throw AppError.notFound('Profil prestataire introuvable');
+  const [item] = await mapPublicProviders(rows);
+  ok(res, item);
+});
+
 /** PUT /api/v1/providers/me — création / mise à jour du profil (§7.2) */
 providersRouter.put('/me', authenticate, validate(profileSchema), async (req, res) => {
   const auth = req.auth!;

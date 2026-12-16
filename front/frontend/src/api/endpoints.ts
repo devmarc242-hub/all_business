@@ -692,6 +692,8 @@ export const publicProvidersApi = {
     ),
   /** Fiche publique d'un prestataire (sans numéro personnel). */
   profile: (publicId: string) => apiRequest<PublicProvider>(`/providers/public/${publicId}`),
+  /** Aperçu de sa propre fiche publique, même si elle n'est pas encore visible dans l'annuaire. */
+  preview: () => apiRequest<PublicProvider>('/providers/me/public-preview'),
 };
 
 /* ---------- publications produits des vendeurs (5.1) ---------- */

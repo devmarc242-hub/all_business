@@ -6,6 +6,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, resolveApiUrl } from '../../api/client';
 import { publicProvidersApi, type ProviderReview, type PublicProvider } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { useAvatarUrl } from '../../common/hooks/useAvatarUrl';
 import {
   initials,
   providerCompany,
@@ -51,8 +52,8 @@ export function ProviderPublicPage() {
     let cancelled = false;
     setLoading(true);
     setNotFound(false);
-    publicProvidersApi
-      .profile(publicId)
+    const request = fromProfil ? publicProvidersApi.preview() : publicProvidersApi.profile(publicId);
+    request
       .then((data) => { if (!cancelled) setProvider(data); })
       .catch((err) => {
         if (cancelled) return;
@@ -61,7 +62,7 @@ export function ProviderPublicPage() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [publicId]);
+  }, [publicId, fromProfil]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,7 +105,8 @@ export function ProviderPublicPage() {
 
   const name = provider ? providerName(provider) : '';
   const company = provider ? providerCompany(provider) : null;
-  const avatar = resolveApiUrl(provider?.avatarUrl ?? null);
+  const ownAvatar = useAvatarUrl(fromProfil ? 'me' : null);
+  const avatar = fromProfil ? ownAvatar : resolveApiUrl(provider?.avatarUrl ?? null);
   const location = provider ? [provider.zone, provider.city].filter(Boolean).join(', ') : '';
   const skills = provider
     ? [...provider.specialties.map((item) => item.name), ...provider.extraSkills]
