@@ -1749,8 +1749,8 @@ html[data-theme='dark'] .ab-pub .ab-promo-more { color: #a9b7c9; }
   .ab-hero__actions { display: grid; }
   .ab-hero__actions .ab-btn { width: 100%; }
   .ab-hero__trust { font-size: 10px; }
-  .ab-process-grid { gap: 9px; }
-  .ab-process-card { padding: 16px 13px; min-height: 205px; }
+  .ab-process-grid { grid-template-columns: 1fr; gap: 10px; }
+  .ab-process-card { padding: 16px 14px; min-height: 0; }
   .ab-process-card h3 { font-size: 13px; }
   .ab-process-card p { font-size: 11px; }
   .ab-sector-grid { gap: 9px; }

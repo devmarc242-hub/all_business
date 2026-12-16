@@ -45,6 +45,10 @@ function normalizePhone(raw: string): string {
 export function AccountSettingsPage() {
   const { user, roles, refresh } = useAuth();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [adminEmailNew, setAdminEmailNew] = useState('');
+  const [adminCurrentPwd, setAdminCurrentPwd] = useState('');
+  const [adminEmailCode, setAdminEmailCode] = useState('');
+  const [adminEmailBusy, setAdminEmailBusy] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoBusy, setLogoBusy] = useState(false);
 
@@ -348,6 +352,68 @@ export function AccountSettingsPage() {
             </div>
           </section>
         </div>
+
+        <section className="card" style={{ marginTop: 18 }}>
+          <h2>Sécurité du compte</h2>
+          <p className="card-note">Modification de l’adresse e-mail et du mot de passe de l’administrateur principal.</p>
+          {error ? <Alert kind="error">{error}</Alert> : null}
+          {info ? <Alert kind="success">{info}</Alert> : null}
+          <div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>
+            <div>
+              <label className="field__label">Adresse e-mail actuelle</label>
+              <p className="card-note" style={{ margin: '4px 0 8px' }}><strong>{user?.email ?? '—'}</strong></p>
+            </div>
+            <Input label="Nouvelle adresse e-mail" type="email" value={adminEmailNew} onChange={setAdminEmailNew} placeholder="nouvelle@adresse.com" />
+            <Input label="Mot de passe actuel" type="password" value={adminCurrentPwd} onChange={setAdminCurrentPwd} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button
+                disabled={adminEmailBusy || !adminEmailNew.trim() || !adminCurrentPwd}
+                onClick={async () => {
+                  setAdminEmailBusy(true);
+                  setError('');
+                  setInfo('');
+                  try {
+                    await usersApi.requestEmailChange(adminCurrentPwd, adminEmailNew.trim());
+                    setInfo('Un code de vérification a été envoyé à la nouvelle adresse e-mail.');
+                  } catch (err) {
+                    setError(err instanceof ApiError ? err.message : 'Demande de changement d’e-mail impossible.');
+                  } finally {
+                    setAdminEmailBusy(false);
+                  }
+                }}
+              >
+                Demander le changement d’e-mail
+              </Button>
+            </div>
+            <Input label="Code de vérification reçu" value={adminEmailCode} onChange={setAdminEmailCode} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button
+                variant="secondary"
+                disabled={adminEmailBusy || !adminEmailCode.trim()}
+                onClick={async () => {
+                  setAdminEmailBusy(true);
+                  setError('');
+                  setInfo('');
+                  try {
+                    const res = await usersApi.confirmEmailChange(adminEmailCode.trim());
+                    await refresh();
+                    setInfo(`Adresse e-mail modifiée : ${res.email}`);
+                    setAdminEmailNew('');
+                    setAdminCurrentPwd('');
+                    setAdminEmailCode('');
+                  } catch (err) {
+                    setError(err instanceof ApiError ? err.message : 'Confirmation impossible.');
+                  } finally {
+                    setAdminEmailBusy(false);
+                  }
+                }}
+              >
+                Confirmer le changement d’e-mail
+              </Button>
+              <Button variant="secondary" onClick={() => setPasswordOpen(true)}>Changer le mot de passe</Button>
+            </div>
+          </div>
+        </section>
 
         {/* Suivi — écart raisonnable avec le bloc logo, rubrique indépendante. */}
         <section className="card" style={{ marginTop: 18 }}>

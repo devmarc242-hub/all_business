@@ -43,6 +43,8 @@ export function ProviderPublicPage() {
   const [reviewFormComment, setReviewFormComment] = useState('');
   const [reviewFormState, setReviewFormState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [reviewFormError, setReviewFormError] = useState('');
+  const [photoFailed, setPhotoFailed] = useState(false);
+  useEffect(() => { setPhotoFailed(false); }, [publicId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,8 +136,8 @@ export function ProviderPublicPage() {
           {!loading && provider ? (
             <>
               <article className="ab-profile__hero">
-                {avatar ? (
-                  <img className="ab-profile__photo" src={avatar} alt={`Photo de ${name}`} />
+                {avatar && !photoFailed ? (
+                  <img className="ab-profile__photo" src={avatar} alt={`Photo de ${name}`} onError={() => setPhotoFailed(true)} />
                 ) : (
                   <span className="ab-profile__photo ab-profile__photo--fallback" aria-hidden="true">{initials(name)}</span>
                 )}
