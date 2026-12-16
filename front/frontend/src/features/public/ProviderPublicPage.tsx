@@ -44,7 +44,8 @@ export function ProviderPublicPage() {
   const [reviewFormState, setReviewFormState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [reviewFormError, setReviewFormError] = useState('');
   const [photoFailed, setPhotoFailed] = useState(false);
-  useEffect(() => { setPhotoFailed(false); }, [publicId]);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  useEffect(() => { setPhotoFailed(false); setPhotoOpen(false); }, [publicId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,12 +114,12 @@ export function ProviderPublicPage() {
 
   return (
     <div className="ab-pub">
-      <PublicHeader active="providers" />
+      {!fromProfil ? <PublicHeader active="providers" /> : null}
 
       <main>
         <div className="ab-pub__wrap ab-profile">
           <Link className="ab-back-link" to={fromProfil ? '/profil' : '/professionnels'}>
-            {fromProfil ? '← Retour au profil professionnel' : "← Retour à l'annuaire"}
+            {fromProfil ? '← Retour au profil' : "← Retour à l'annuaire"}
           </Link>
 
           {loading ? <div className="ab-empty">Chargement du profil…</div> : null}
@@ -137,7 +138,7 @@ export function ProviderPublicPage() {
             <>
               <article className="ab-profile__hero">
                 {avatar && !photoFailed ? (
-                  <img className="ab-profile__photo" src={avatar} alt={`Photo de ${name}`} onError={() => setPhotoFailed(true)} />
+                  <img className="ab-profile__photo" src={avatar} alt={`Photo de ${name}`} onError={() => setPhotoFailed(true)} onClick={() => setPhotoOpen(true)} style={{ cursor: 'pointer' }} />
                 ) : (
                   <span className="ab-profile__photo ab-profile__photo--fallback" aria-hidden="true">{initials(name)}</span>
                 )}
@@ -335,7 +336,14 @@ export function ProviderPublicPage() {
         </div>
       </main>
 
-      <PublicFooter />
+      {!fromProfil ? <PublicFooter /> : null}
+
+      {photoOpen && avatar && !photoFailed ? (
+        <div className="ab-photo-modal" role="dialog" aria-modal="true" onClick={() => setPhotoOpen(false)}>
+          <img src={avatar} alt={`Photo de ${name}`} onClick={(e) => e.stopPropagation()} />
+          <button type="button" className="ab-photo-modal__close" onClick={() => setPhotoOpen(false)}>×</button>
+        </div>
+      ) : null}
     </div>
   );
 }
