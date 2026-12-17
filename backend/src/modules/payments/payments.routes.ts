@@ -9,6 +9,7 @@ import { ok } from '../../common/http.js';
 import { AppError } from '../../common/errors/app-error.js';
 import * as service from './payments.service.js';
 import * as paymentRequests from './payment-requests.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 
 const actor = (req: { auth?: { id: number; publicId: string; permissions: Set<string> } }): service.Actor => {
   const a = req.auth;
@@ -119,15 +120,10 @@ paymentsRouter.post(
 /** GET /api/v1/payments/requests/:publicId/proof — preuve de paiement contrôlée. */
 paymentsRouter.get('/requests/:publicId/proof', async (req, res) => {
   const info = await paymentRequests.getPaymentProof(actor(req), req.params.publicId);
-  const fullPath = path.resolve(
-    process.cwd(),
-    process.env.STORAGE_DIR ?? './storage',
-    info.storagePath,
-  );
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Preuve de paiement introuvable');
+  const data = await loadStoredFile(null, info.storagePath);
   res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(info.originalName)}"`);
   res.setHeader('Cache-Control', 'no-store');
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** POST /api/v1/payments/requests/:publicId/review — vérification manuelle et confirmation. */

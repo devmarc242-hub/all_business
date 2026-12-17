@@ -14,6 +14,7 @@ import { audit } from '../../common/utils/audit.js';
 import { notify, notifyRoles } from '../../common/utils/notifications.js';
 import { ensureUnique } from '../../common/utils/reference-generator.js';
 import { registerUploadedFile } from '../kyc/kyc.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 import { moveToTrash } from '../../common/utils/trash.js';
 import { renderTablePdf } from '../exports/exports.render.js';
 
@@ -302,12 +303,11 @@ productsRouter.get('/images/:filePublicId', async (req, res) => {
     [req.params.filePublicId],
   );
   if (!file) throw AppError.notFound('Image introuvable');
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', file.storage_path);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Image introuvable');
+  const data = await loadStoredFile(req.params.filePublicId, file.storage_path);
   res.setHeader('Content-Type', file.mime_type);
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.setHeader('Content-Disposition', `inline; filename="${file.original_name}"`);
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** GET /api/v1/products/sales — ventes et commissions (vendeur : les siennes ; finance/admin : toutes). */

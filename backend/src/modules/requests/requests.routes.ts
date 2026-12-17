@@ -9,6 +9,7 @@ import { ok } from '../../common/http.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { upload } from '../../common/middlewares/upload.middleware.js';
 import { registerUploadedFile } from '../kyc/kyc.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 import * as service from './requests.service.js';
 import * as workflow from './workflow.service.js';
 
@@ -89,14 +90,13 @@ requestsRouter.get('/:publicId/attachments/:filePublicId', async (req, res) => {
     req.params.publicId,
     req.params.filePublicId,
   );
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', info.storagePath);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Pièce jointe introuvable');
+  const data = await loadStoredFile(null, info.storagePath);
   res.setHeader('Content-Type', info.mimeType);
   res.setHeader(
     'Content-Disposition',
     `inline; filename="${path.basename(info.originalName).replace(/["\\]/g, '')}"`,
   );
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** DELETE /api/v1/requests/:publicId/history — historique de la demande. */

@@ -9,6 +9,7 @@ import { ok } from '../../common/http.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { chatUpload } from '../../common/middlewares/upload.middleware.js';
 import { registerUploadedFile } from '../kyc/kyc.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 import * as service from './support.service.js';
 
 const actor = (req: { auth?: { id: number; publicId: string; permissions: Set<string> } }): service.Actor => {
@@ -156,15 +157,14 @@ supportRouter.get('/conversations/:publicId/attachments/:filePublicId', async (r
     req.params.publicId,
     req.params.filePublicId,
   );
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', info.storage_path);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Pièce jointe introuvable');
+  const data = await loadStoredFile(null, info.storage_path);
   res.setHeader('Content-Type', info.mime_type);
   res.setHeader(
     'Content-Disposition',
     `inline; filename="${path.basename(info.original_name).replace(/["\\]/g, '')}"`,
   );
   res.setHeader('Cache-Control', 'private, max-age=300');
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** GET /api/v1/support/conversations/:publicId/participants/:userId/avatar — photo privée. */
@@ -174,11 +174,10 @@ supportRouter.get('/conversations/:publicId/participants/:participantPublicId/av
     req.params.publicId,
     req.params.participantPublicId,
   );
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', info.storage_path);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Photo de profil introuvable');
+  const data = await loadStoredFile(null, info.storage_path);
   res.setHeader('Content-Type', info.mime_type);
   res.setHeader('Content-Disposition', 'inline');
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** GET /api/v1/support/conversations/:publicId/messages — notes internes exclues pour les non-agents. */

@@ -10,6 +10,7 @@ import { ok } from '../../common/http.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { allSettings, getSetting, updateSetting } from '../../common/utils/settings.js';
 import { registerUploadedFile } from '../kyc/kyc.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 import { execute, queryOne } from '../../config/database.js';
 
 export const settingsRouter = Router();
@@ -46,11 +47,10 @@ settingsRouter.get('/logo', authenticate, async (_req, res) => {
     [fid],
   );
   if (!info) throw AppError.notFound('Logo introuvable');
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', info.storage_path);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Fichier logo introuvable');
+  const data = await loadStoredFile(fid, info.storage_path);
   res.setHeader('Content-Type', info.mime_type);
   res.setHeader('Content-Disposition', `inline; filename="${path.basename(info.original_name).replace(/["\\]/g, '')}"`);
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** POST /api/v1/settings/logo — import/modification du logo (admin). */

@@ -1,8 +1,10 @@
 import { AppError } from '../../common/errors/app-error.js';
+import path from 'node:path';
 import { execute, query, queryOne, withTransaction, type PoolConnection } from '../../config/database.js';
 import { audit } from '../../common/utils/audit.js';
 import { notify, notifyRoles } from '../../common/utils/notifications.js';
 import { ensureUnique, publicId } from '../../common/utils/reference-generator.js';
+import { saveStoredFileContent } from '../../common/utils/file-storage.js';
 
 export interface Actor {
   id: number;
@@ -662,5 +664,7 @@ export async function registerUploadedFile(
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [fid, ownerId, purpose, file.originalname.slice(0, 255), file.filename, file.mimetype, file.size],
   );
+  // Copie persistante dans PostgreSQL pour survivre aux redéploiements Render.
+  await saveStoredFileContent(fid, path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', file.filename));
   return fid;
 }

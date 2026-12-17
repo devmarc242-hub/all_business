@@ -10,6 +10,7 @@ import { ok } from '../../common/http.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { audit } from '../../common/utils/audit.js';
 import * as service from './kyc.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 
 const actor = (req: {
   auth?: { id: number; publicId: string; accountType?: string; permissions: Set<string> };
@@ -167,8 +168,7 @@ kycRouter.get('/files/:fileId', authenticate, async (req, res) => {
   // pour les agents ; l'auditeur consulte sans modifier (§4.16).
   if (!allowed) throw AppError.forbidden('Accès au document refusé');
 
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', file.path);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Fichier manquant sur le stockage privé');
+  const data = await loadStoredFile(req.params.fileId, file.path);
 
   // Chaque consultation sensible est journalisée (§4.8).
   await audit({
@@ -181,5 +181,5 @@ kycRouter.get('/files/:fileId', authenticate, async (req, res) => {
 
   res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.name)}"`);
   res.setHeader('Cache-Control', 'no-store');
-  res.sendFile(fullPath);
+  res.send(data);
 });

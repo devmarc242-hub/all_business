@@ -8,6 +8,7 @@ import { avatarUpload, upload } from '../../common/middlewares/upload.middleware
 import { ok } from '../../common/http.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { registerUploadedFile } from '../kyc/kyc.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 import * as service from './users.service.js';
 import {
   assignRolesSchema,
@@ -88,12 +89,10 @@ usersRouter.get('/me/avatar', async (req, res) => {
   const info = await service.getOwnAvatar(a);
   if (!info) throw AppError.notFound('Aucune photo de profil');
   // Même résolution que le KYC : STORAGE_DIR relait au répertoire de travail du backend.
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', info.path);
+  const data = await loadStoredFile(info.publicId, info.path);
   res.setHeader('Content-Type', info.mime);
   res.setHeader('Content-Disposition', `inline; filename="${path.basename(info.name).replace(/["\\]/g, '')}"`);
-  res.sendFile(fullPath, (err) => {
-    if (err && !res.headersSent) throw AppError.notFound('Fichier de photo introuvable');
-  });
+  res.send(data);
 });
 
 /** DELETE /api/v1/users/me/avatar — suppression de la photo de profil */
@@ -139,12 +138,11 @@ usersRouter.post('/me/documents', upload.single('file'), async (req, res) => {
 /** GET /api/v1/users/me/documents/:publicId/file — consultation privée du justificatif. */
 usersRouter.get('/me/documents/:publicId/file', async (req, res) => {
   const info = await service.getOwnDocumentFile(actor(req), req.params.publicId);
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', info.path);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Fichier introuvable');
+  const data = await loadStoredFile(null, info.path);
   res.setHeader('Content-Type', info.mime);
   res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(info.name)}"`);
   res.setHeader('Cache-Control', 'no-store');
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** DELETE /api/v1/users/me/documents/:publicId — retrait d'un justificatif. */
@@ -198,11 +196,10 @@ usersRouter.get(
   async (req, res) => {
     const info = await service.getUserAvatar(req.params.publicId);
     if (!info) throw AppError.notFound('Aucune photo de profil');
-    const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', info.path);
-    if (!fs.existsSync(fullPath)) throw AppError.notFound('Fichier de photo introuvable');
+    const data = await loadStoredFile(null, info.path);
     res.setHeader('Content-Type', info.mime);
     res.setHeader('Content-Disposition', `inline; filename="${path.basename(info.name).replace(/["\\]/g, '')}"`);
-    res.sendFile(fullPath);
+    res.send(data);
   },
 );
 

@@ -10,6 +10,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { query, queryOne, withTransaction, execute } from '../../config/database.js';
 import { avatarUpload } from '../../common/middlewares/upload.middleware.js';
 import { registerUploadedFile } from '../kyc/kyc.service.js';
+import { loadStoredFile } from '../../common/utils/file-storage.js';
 import { audit } from '../../common/utils/audit.js';
 import { notify } from '../../common/utils/notifications.js';
 import { ensureUnique } from '../../common/utils/reference-generator.js';
@@ -690,12 +691,11 @@ providersRouter.get('/public/:publicId/avatar', async (req, res) => {
     [row.avatar_url],
   );
   if (!file) throw AppError.notFound('Aucune photo de profil');
-  const fullPath = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', file.storage_path);
-  if (!fs.existsSync(fullPath)) throw AppError.notFound('Fichier de photo introuvable');
+  const data = await loadStoredFile(row.avatar_url, file.storage_path);
   res.setHeader('Content-Type', file.mime_type);
   res.setHeader('Content-Disposition', `inline; filename="${path.basename(file.original_name).replace(/["\\]/g, '')}"`);
   res.setHeader('Cache-Control', 'public, max-age=3600');
-  res.sendFile(fullPath);
+  res.send(data);
 });
 
 /** GET /api/v1/providers/public/:publicId — fiche publique d'un prestataire. */
@@ -1020,8 +1020,7 @@ providersRouter.get('/realizations/:id/photo', async (req, res) => {
     [req.params.id],
   );
   if (!row) throw AppError.notFound('Photo introuvable');
-  const abs = path.resolve(process.cwd(), process.env.STORAGE_DIR ?? './storage', row.storage_path);
-  if (!fs.existsSync(abs)) throw AppError.notFound('Photo introuvable');
+  const data = await loadStoredFile(null, row.storage_path);
   res.setHeader('Content-Type', row.mime_type || 'application/octet-stream');
-  res.sendFile(abs);
+  res.send(data);
 });
