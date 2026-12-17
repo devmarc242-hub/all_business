@@ -299,7 +299,7 @@ export function HistoriqueAgentPage() {
               <tr>
                 <th>Opérations</th>
                 <th className="agent-history-table__description">Description</th>
-                <th>Date</th>
+                <th>Date et heure</th>
                 <th className="agent-history-table__actions-head">Action</th>
               </tr>
             </thead>
@@ -313,7 +313,7 @@ export function HistoriqueAgentPage() {
                   <tr key={item.id}>
                     <td className="is-strong">{action}</td>
                     <td className="is-muted agent-history-table__description-cell">{description}</td>
-                    <td className="is-muted">{dateOnly(item.createdAt)}</td>
+                    <td className="is-muted" style={{ whiteSpace: 'nowrap' }}>{dateOnly(item.createdAt)} · {timeOnly(item.createdAt)}</td>
                     <td className="agent-history-table__actions-cell">
                       <button
                         type="button"
