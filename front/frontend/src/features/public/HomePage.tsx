@@ -4,7 +4,7 @@
 // L'espace Promotion reprend la disposition du prototype interactif :
 // recherche + réinitialisation + filtres sur une ligne, puis affiches.
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import {
   catalogApi,
   publicProvidersApi,
@@ -12,6 +12,8 @@ import {
   type PublicProvider,
 } from '../../api/endpoints';
 import { LoginModal } from '../auth/LoginModal';
+import { useAuth } from '../../auth/AuthContext';
+import { homePathForRoles } from '../../app/navigation';
 import { ProviderCard, PublicFooter, PublicHeader } from './PublicShell';
 import {
   PROMO_SHOWCASE,
@@ -94,7 +96,22 @@ function normalize(value: string): string {
   return value.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+/* Les catégories du catalogue portent parfois un nom complet (« Bâtiment et BTP »)
+   alors que la carte vitrine utilise le nom court (« Bâtiment »). On rattache
+   chaque secteur mis en avant par le début de son nom, sans accent ni casse. */
+const FEATURED_SECTOR_PREFIXES = ['batiment', 'informatique', 'transport', 'sante'];
+
+function isFeaturedSectorName(name: string): boolean {
+  const value = normalize(name).trim();
+  return FEATURED_SECTOR_PREFIXES.some((prefix) => value.startsWith(prefix));
+}
+
+function matchesFeaturedSector(sectorName: string, featuredName: string): boolean {
+  return normalize(sectorName).trim().startsWith(normalize(featuredName).trim());
+}
+
 export function HomePage() {
+  const { status: authStatus, roles } = useAuth();
   const location = useLocation();
   const [loginOpen, setLoginOpen] = useState(false);
   const [providers, setProviders] = useState<PublicProvider[]>([]);
@@ -155,19 +172,20 @@ export function HomePage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedTile]);
 
-  const sectorByName = useMemo(() => {
-    const map = new Map<string, CatalogNode>();
-    sectors.forEach((sector) => map.set(normalize(sector.name), sector));
-    return map;
-  }, [sectors]);
-
   const promoShowcase = useMemo(() => filterShowcase(PROMO_SHOWCASE, promoQuery, promoFilter), [promoQuery, promoFilter]);
 
   const featuredProviders = providers.slice(0, 5);
   const otherSectors = useMemo(
-    () => sectors.filter((s) => !FEATURED_SECTORS.some((f) => normalize(f.name) === normalize(s.name))),
+    () => sectors.filter((s) => !isFeaturedSectorName(s.name)),
     [sectors],
   );
+
+  /* Prestataire déjà connecté : ouverture de l'application → interface prestataire.
+     Après une déconnexion volontaire, le statut redevient anonyme et cette
+     redirection ne s'applique plus. */
+  if (authStatus === 'authenticated' && roles.includes('provider')) {
+    return <Navigate to={homePathForRoles(roles)} replace />;
+  }
 
   return (
     <div className="ab-pub">
@@ -266,7 +284,7 @@ export function HomePage() {
           </div>
           <div className="ab-sector-grid">
             {FEATURED_SECTORS.map((sector, index) => {
-              const real = sectorByName.get(normalize(sector.name));
+              const real = sectors.find((item) => matchesFeaturedSector(item.name, sector.name));
               return (
                 <Link
                   key={sector.name}

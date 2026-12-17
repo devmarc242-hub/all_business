@@ -47,6 +47,12 @@ export function ProviderPublicPage() {
   const [photoFailed, setPhotoFailed] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   useEffect(() => { setPhotoFailed(false); setPhotoOpen(false); }, [publicId]);
+  useEffect(() => {
+    if (!photoOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setPhotoOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [photoOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,6 +110,7 @@ export function ProviderPublicPage() {
   };
 
   const name = provider ? providerName(provider) : '';
+  const personName = provider ? `${provider.firstName ?? ''} ${provider.lastName ?? ''}`.trim() : '';
   const company = provider ? providerCompany(provider) : null;
   const ownAvatar = useAvatarUrl(fromProfil ? 'me' : null);
   const avatar = fromProfil ? ownAvatar : resolveApiUrl(provider?.avatarUrl ?? null);
@@ -144,9 +151,9 @@ export function ProviderPublicPage() {
             <>
               <article className="ab-profile__hero">
                 {avatar && !photoFailed ? (
-                  <img className="ab-profile__photo" src={avatar} alt={`Photo de ${name}`} onError={() => setPhotoFailed(true)} onClick={() => setPhotoOpen(true)} style={{ cursor: 'pointer' }} />
+                  <img className="ab-profile__photo" src={avatar} alt={`Photo de ${name}`} title="Agrandir la photo" onError={() => setPhotoFailed(true)} onClick={() => setPhotoOpen(true)} />
                 ) : (
-                  <span className="ab-profile__photo ab-profile__photo--fallback" aria-hidden="true">{initials(name)}</span>
+                  <span className="ab-profile__photo ab-profile__photo--fallback" aria-hidden="true">{initials(personName || name)}</span>
                 )}
                 <div>
                   <span className="ab-profile__label">PROFIL PROFESSIONNEL</span>
@@ -175,6 +182,12 @@ export function ProviderPublicPage() {
                     {provider.bio
                       || "Ce prestataire n'a pas encore renseigné de présentation détaillée. All Business peut vous accompagner pour préciser votre besoin."}
                   </p>
+                  {professional?.specialty ? (
+                    <p><b>Spécialité :</b> {professional.specialty}</p>
+                  ) : null}
+                  {professional?.domain ? (
+                    <p><b>Domaine d'intervention :</b> {professional.domain}</p>
+                  ) : null}
                   {provider.yearsExperience ? (
                     <p><b>Expérience :</b> {provider.yearsExperience} an{provider.yearsExperience > 1 ? 's' : ''} dans son domaine.</p>
                   ) : null}
@@ -345,9 +358,9 @@ export function ProviderPublicPage() {
       {!fromProfil ? <PublicFooter /> : null}
 
       {photoOpen && avatar && !photoFailed ? (
-        <div className="ab-photo-modal" role="dialog" aria-modal="true" onClick={() => setPhotoOpen(false)}>
+        <div className="ab-photo-modal" role="dialog" aria-modal="true" aria-label={`Photo de ${name}`} onClick={() => setPhotoOpen(false)}>
           <img src={avatar} alt={`Photo de ${name}`} onClick={(e) => e.stopPropagation()} />
-          <button type="button" className="ab-photo-modal__close" onClick={() => setPhotoOpen(false)}>×</button>
+          <button type="button" className="ab-photo-modal__close" aria-label="Fermer la photo" onClick={() => setPhotoOpen(false)}>×</button>
         </div>
       ) : null}
     </div>

@@ -547,6 +547,8 @@ export interface ProviderProfile {
 /** Informations professionnelles complémentaires (profil prestataire). */
 export interface ProviderProfessional {
   professionalTitle?: string | null;
+  specialty?: string | null;
+  domain?: string | null;
   qualifications?: string[];
   certifications?: string[];
   trainings?: string[];
@@ -652,6 +654,8 @@ export interface PublicProvider {
   serviceAreas: string[];
   professional: {
     professionalTitle?: string | null;
+    specialty?: string | null;
+    domain?: string | null;
     qualifications?: string[];
     certifications?: string[];
     trainings?: string[];

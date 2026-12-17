@@ -31,10 +31,10 @@ export function providerCompany(provider: PublicProvider): string | null {
 
 const NAV_ITEMS = [
   { label: 'Accueil', to: '/', match: 'home' as const },
-  { label: 'Prestataires', to: '/professionnels', match: 'providers' as const },
+  { label: 'Prestataire', to: '/professionnels', match: 'providers' as const },
   { label: 'Comment ça marche', to: '/#fonctionnement', match: 'process' as const },
-  { label: "Secteurs d'activité", to: '/#secteurs', match: 'sectors' as const },
-  { label: 'Promotions', to: '/#promotions', match: 'promotions' as const },
+  { label: "Secteur d'activité", to: '/#secteurs', match: 'sectors' as const },
+  { label: 'Promotion', to: '/#promotions', match: 'promotions' as const },
 ];
 
 interface PublicHeaderProps {
@@ -74,16 +74,6 @@ export function PublicHeader({ active, onLogin }: PublicHeaderProps) {
         </span>
       </Link>
 
-      <button
-        type="button"
-        className="ab-burger"
-        aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-        aria-expanded={menuOpen}
-        onClick={() => setMenuOpen((v) => !v)}
-      >
-        ☰
-      </button>
-
       <nav className={`ab-nav${menuOpen ? ' is-open' : ''}`} aria-label="Navigation principale">
         {NAV_ITEMS.map((item) => (
           <Link
@@ -95,6 +85,7 @@ export function PublicHeader({ active, onLogin }: PublicHeaderProps) {
             {item.label}
           </Link>
         ))}
+        <button type="button" className="ab-nav__login" onClick={goLogin}>Se connecter</button>
       </nav>
 
       <div className="ab-header__actions">
@@ -107,8 +98,17 @@ export function PublicHeader({ active, onLogin }: PublicHeaderProps) {
         >
           {dark ? '☀' : '☾'}
         </button>
-        <button type="button" className="ab-btn ab-btn--quiet" onClick={goLogin}>Se connecter</button>
       </div>
+
+      <button
+        type="button"
+        className="ab-burger"
+        aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((v) => !v)}
+      >
+        ☰
+      </button>
     </header>
   );
 }
@@ -144,6 +144,7 @@ export function PublicFooter() {
 export function ProviderCard({ provider }: { provider: PublicProvider }) {
   const name = providerName(provider);
   const company = providerCompany(provider);
+  const personName = `${provider.firstName ?? ''} ${provider.lastName ?? ''}`.trim();
   const avatar = resolveApiUrl(provider.avatarUrl);
   const location = [provider.zone, provider.city].filter(Boolean).join(', ');
 
@@ -152,7 +153,7 @@ export function ProviderCard({ provider }: { provider: PublicProvider }) {
       {avatar ? (
         <img className="ab-provider-card__thumb" src={avatar} alt={`Photo de ${name}`} loading="lazy" />
       ) : (
-        <span className="ab-provider-card__avatar" aria-hidden="true">{initials(name)}</span>
+        <span className="ab-provider-card__avatar" aria-hidden="true">{initials(personName || name)}</span>
       )}
       <div className="ab-provider-card__info">
         <h3>{name}</h3>
