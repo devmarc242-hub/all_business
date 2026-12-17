@@ -147,12 +147,28 @@ export function ProviderCard({ provider }: { provider: PublicProvider }) {
   const personName = `${provider.firstName ?? ''} ${provider.lastName ?? ''}`.trim();
   const avatar = resolveApiUrl(provider.avatarUrl);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const location = [provider.zone, provider.city].filter(Boolean).join(', ');
+
+  useEffect(() => {
+    if (!photoOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setPhotoOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [photoOpen]);
 
   return (
     <article className="ab-provider-card">
       {avatar && !photoFailed ? (
-        <img className="ab-provider-card__thumb" src={avatar} alt={`Photo de ${name}`} loading="lazy" onError={() => setPhotoFailed(true)} />
+        <img
+          className="ab-provider-card__thumb ab-provider-card__thumb--clickable"
+          src={avatar}
+          alt={`Photo de ${name}`}
+          loading="lazy"
+          title="Agrandir la photo"
+          onError={() => setPhotoFailed(true)}
+          onClick={() => setPhotoOpen(true)}
+        />
       ) : (
         <span className="ab-provider-card__avatar" aria-hidden="true">{initials(personName || name)}</span>
       )}
@@ -163,16 +179,25 @@ export function ProviderCard({ provider }: { provider: PublicProvider }) {
           {location ? `Prestataire à ${location}` : 'Localisation non renseignée'}
           {company ? <><br />{company}</> : null}
         </div>
+        {provider.bio ? <p className="ab-provider-card__bio">{provider.bio}</p> : null}
         <div className="ab-provider-card__rating">
           <span className="ab-stars">{provider.kycStatus === 'approved' ? '✓' : '•'}</span>{' '}
           {provider.kycStatus === 'approved' ? 'Profil vérifié' : 'Profil en cours de vérification'}
           {provider.yearsExperience ? ` · ${provider.yearsExperience} an${provider.yearsExperience > 1 ? 's' : ''} d'expérience` : ''}
           {provider.averageRating != null && (provider.reviewCount ?? 0) > 0 ? (
             <> · <span className="ab-stars">{'★'.repeat(Math.round(provider.averageRating))}{'☆'.repeat(Math.max(0, 5 - Math.round(provider.averageRating)))}</span> {provider.averageRating.toFixed(1).replace('.', ',')} ({provider.reviewCount} avis)</>
-          ) : null}
+          ) : (
+            <> · <span className="ab-stars" aria-label="Aucun avis">{'☆☆☆☆☆'}</span> Aucun avis</>
+          )}
         </div>
         <Link className="ab-card-link" to={`/professionnels/${provider.publicId}`}>Voir le profil →</Link>
       </div>
+      {photoOpen && avatar && !photoFailed ? (
+        <div className="ab-photo-modal" role="dialog" aria-modal="true" aria-label={`Photo de ${name}`} onClick={() => setPhotoOpen(false)}>
+          <img src={avatar} alt={`Photo de ${name}`} onClick={(e) => e.stopPropagation()} />
+          <button type="button" className="ab-photo-modal__close" aria-label="Fermer la photo" onClick={() => setPhotoOpen(false)}>X</button>
+        </div>
+      ) : null}
     </article>
   );
 }

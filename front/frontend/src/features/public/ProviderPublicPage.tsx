@@ -113,7 +113,9 @@ export function ProviderPublicPage() {
   const personName = provider ? `${provider.firstName ?? ''} ${provider.lastName ?? ''}`.trim() : '';
   const company = provider ? providerCompany(provider) : null;
   const ownAvatar = useAvatarUrl(fromProfil ? 'me' : null);
-  const avatar = fromProfil ? ownAvatar : resolveApiUrl(provider?.avatarUrl ?? null);
+  // La prévisualisation affiche la même photo que la fiche publique ; la photo
+  // privée du compte reste un repli si l'URL publique n'est pas disponible.
+  const avatar = resolveApiUrl(provider?.avatarUrl ?? null) || ownAvatar;
   const location = provider ? [provider.zone, provider.city].filter(Boolean).join(', ') : '';
   const skills = provider
     ? [...provider.specialties.map((item) => item.name), ...provider.extraSkills]
@@ -151,7 +153,7 @@ export function ProviderPublicPage() {
             <>
               <article className="ab-profile__hero">
                 {avatar && !photoFailed ? (
-                  <img className="ab-profile__photo" src={avatar} alt={`Photo de ${name}`} title="Agrandir la photo" onError={() => setPhotoFailed(true)} onClick={() => setPhotoOpen(true)} />
+                  <img className="ab-profile__photo ab-profile__photo--clickable" src={avatar} alt={`Photo de ${name}`} title="Agrandir la photo" onError={() => setPhotoFailed(true)} onClick={() => setPhotoOpen(true)} />
                 ) : (
                   <span className="ab-profile__photo ab-profile__photo--fallback" aria-hidden="true">{initials(personName || name)}</span>
                 )}
@@ -360,7 +362,7 @@ export function ProviderPublicPage() {
       {photoOpen && avatar && !photoFailed ? (
         <div className="ab-photo-modal" role="dialog" aria-modal="true" aria-label={`Photo de ${name}`} onClick={() => setPhotoOpen(false)}>
           <img src={avatar} alt={`Photo de ${name}`} onClick={(e) => e.stopPropagation()} />
-          <button type="button" className="ab-photo-modal__close" aria-label="Fermer la photo" onClick={() => setPhotoOpen(false)}>×</button>
+          <button type="button" className="ab-photo-modal__close" aria-label="Fermer la photo" onClick={() => setPhotoOpen(false)}>X</button>
         </div>
       ) : null}
     </div>
