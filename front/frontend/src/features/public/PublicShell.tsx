@@ -173,24 +173,10 @@ export function ProviderCard({ provider }: { provider: PublicProvider }) {
         <span className="ab-provider-card__avatar" aria-hidden="true">{initials(personName || name)}</span>
       )}
       <div className="ab-provider-card__info">
-        <h3>{name}</h3>
+        <h3 style={{ fontWeight: 800 }}>{name}</h3>
         <div className="ab-provider-card__job">{providerJob(provider)}</div>
-        <div className="ab-provider-card__meta">
-          {location ? `Prestataire à ${location}` : 'Localisation non renseignée'}
-          {company ? <><br />{company}</> : null}
-        </div>
         {provider.bio ? <p className="ab-provider-card__bio">{provider.bio}</p> : null}
-        <div className="ab-provider-card__rating">
-          <span className="ab-stars">{provider.kycStatus === 'approved' ? '✓' : '•'}</span>{' '}
-          {provider.kycStatus === 'approved' ? 'Profil vérifié' : 'Profil en cours de vérification'}
-          {provider.yearsExperience ? ` · ${provider.yearsExperience} an${provider.yearsExperience > 1 ? 's' : ''} d'expérience` : ''}
-          {provider.averageRating != null && (provider.reviewCount ?? 0) > 0 ? (
-            <> · <span className="ab-stars">{'★'.repeat(Math.round(provider.averageRating))}{'☆'.repeat(Math.max(0, 5 - Math.round(provider.averageRating)))}</span> {provider.averageRating.toFixed(1).replace('.', ',')} ({provider.reviewCount} avis)</>
-          ) : (
-            <> · <span className="ab-stars" aria-label="Aucun avis">{'☆☆☆☆☆'}</span> Aucun avis</>
-          )}
-        </div>
-        <Link className="ab-card-link" to={`/professionnels/${provider.publicId}`}>Voir le profil →</Link>
+        <Link className="ab-card-link" to={`/professionnels/${provider.publicId}`}>Voir le profil</Link>
       </div>
       {photoOpen && avatar && !photoFailed ? (
         <div className="ab-photo-modal" role="dialog" aria-modal="true" aria-label={`Photo de ${name}`} onClick={() => setPhotoOpen(false)}>

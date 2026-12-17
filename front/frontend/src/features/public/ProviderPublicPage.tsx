@@ -187,9 +187,6 @@ export function ProviderPublicPage() {
                   {professional?.specialty ? (
                     <p><b>Spécialité :</b> {professional.specialty}</p>
                   ) : null}
-                  {professional?.domain ? (
-                    <p><b>Domaine d'intervention :</b> {professional.domain}</p>
-                  ) : null}
                   {provider.yearsExperience ? (
                     <p><b>Expérience :</b> {provider.yearsExperience} an{provider.yearsExperience > 1 ? 's' : ''} dans son domaine.</p>
                   ) : null}

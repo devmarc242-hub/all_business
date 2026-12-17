@@ -37,10 +37,10 @@ export function ProviderProfilePage() {
   const [me, setMe] = useState<any>(null);
   const [publicForm, setPublicForm] = useState({
     isVisible: true,
+    fullName: '',
     professionalTitle: '',
     businessName: '',
     specialty: '',
-    domain: '',
     city: '',
     zone: '',
     bio: '',
@@ -83,10 +83,10 @@ export function ProviderProfilePage() {
       setAddressValue(String(u?.address ?? ''));
       setPublicForm({
         isVisible: Boolean(raw?.isVisible ?? true),
+        fullName: `${u?.firstName ?? ''} ${u?.lastName ?? ''}`.trim(),
         professionalTitle: String(prof?.professionalTitle ?? ''),
         businessName: String(u?.businessName ?? ''),
         specialty: String(prof?.specialty ?? ''),
-        domain: String(prof?.domain ?? ''),
         city: String(u?.city ?? ''),
         zone: String(u?.zone ?? ''),
         bio: String(p?.bio ?? ''),
@@ -184,6 +184,15 @@ export function ProviderProfilePage() {
     setSavingPublic(true);
     setPublicMsg('');
     try {
+      const parts = publicForm.fullName.trim().split(/\s+/).filter(Boolean);
+      const firstName = parts[0] ?? '';
+      const lastName = parts.slice(1).join(' ') || parts[0] || '';
+      if (!firstName || !publicForm.professionalTitle.trim()) {
+        setPublicMsg('Le nom et prénom et le métier sont obligatoires.');
+        setSavingPublic(false);
+        return;
+      }
+      await usersApi.updateMe({ firstName, lastName });
       await providersApi.updateMe({
         isVisible: publicForm.isVisible,
         businessName: publicForm.businessName,
@@ -192,7 +201,6 @@ export function ProviderProfilePage() {
         bio: publicForm.bio,
         professionalTitle: publicForm.professionalTitle,
         specialty: publicForm.specialty,
-        domain: publicForm.domain,
       });
       await refreshMe();
       setPublicMsg('Informations enregistrées.');
@@ -399,19 +407,29 @@ export function ProviderProfilePage() {
             <div className="provider-public-card__fields">
               <div className="provider-form-grid">
                 <label className="field">
-                  <span>Profil</span>
+                  <span>Nom et prénom *</span>
+                  <input
+                    value={publicForm.fullName}
+                    onChange={(e) => setPublicForm({ ...publicForm, fullName: e.target.value })}
+                    placeholder="Nom et prénom"
+                    required
+                  />
+                </label>
+                <label className="field">
+                  <span>Métier *</span>
                   <input
                     value={publicForm.professionalTitle}
                     onChange={(e) => setPublicForm({ ...publicForm, professionalTitle: e.target.value })}
                     placeholder="Ex. : Électricien, Développeur web"
+                    required
                   />
                 </label>
                 <label className="field">
-                  <span>Entreprise</span>
+                  <span>Nom de l’entreprise</span>
                   <input
                     value={publicForm.businessName}
                     onChange={(e) => setPublicForm({ ...publicForm, businessName: e.target.value })}
-                    placeholder="Nom de l'entreprise"
+                    placeholder="Nom de l'entreprise (facultatif)"
                   />
                 </label>
                 <label className="field">
@@ -420,14 +438,6 @@ export function ProviderProfilePage() {
                     value={publicForm.specialty}
                     onChange={(e) => setPublicForm({ ...publicForm, specialty: e.target.value })}
                     placeholder="Spécialité"
-                  />
-                </label>
-                <label className="field">
-                  <span>Domaine d&apos;intervention</span>
-                  <input
-                    value={publicForm.domain}
-                    onChange={(e) => setPublicForm({ ...publicForm, domain: e.target.value })}
-                    placeholder="Domaine d'intervention"
                   />
                 </label>
                 <label className="field">
@@ -613,10 +623,7 @@ export function ProviderProfilePage() {
                 <dt>Spécialité</dt>
                 <dd>{profile?.professional?.specialty ?? profile?.specialties?.[0]?.name ?? '—'}</dd>
               </div>
-              <div>
-                <dt>Domaine d&apos;intervention</dt>
-                <dd>{profile?.professional?.domain ?? profile?.serviceAreas?.[0] ?? '—'}</dd>
-              </div>
+
               <div>
                 <dt>Localisation</dt>
                 <dd>{[profile?.zone, profile?.city].filter(Boolean).join(', ') || '—'}</dd>
