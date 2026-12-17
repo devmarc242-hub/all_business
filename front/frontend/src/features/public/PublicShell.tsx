@@ -146,12 +146,13 @@ export function ProviderCard({ provider }: { provider: PublicProvider }) {
   const company = providerCompany(provider);
   const personName = `${provider.firstName ?? ''} ${provider.lastName ?? ''}`.trim();
   const avatar = resolveApiUrl(provider.avatarUrl);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const location = [provider.zone, provider.city].filter(Boolean).join(', ');
 
   return (
     <article className="ab-provider-card">
-      {avatar ? (
-        <img className="ab-provider-card__thumb" src={avatar} alt={`Photo de ${name}`} loading="lazy" />
+      {avatar && !photoFailed ? (
+        <img className="ab-provider-card__thumb" src={avatar} alt={`Photo de ${name}`} loading="lazy" onError={() => setPhotoFailed(true)} />
       ) : (
         <span className="ab-provider-card__avatar" aria-hidden="true">{initials(personName || name)}</span>
       )}
