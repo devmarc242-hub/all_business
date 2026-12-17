@@ -72,7 +72,10 @@ export function ProviderProfilePage() {
 
   const refreshMe = async () => {
     try {
-      const raw: any = await providersApi.me();
+      const [raw, r]: any[] = await Promise.all([
+        providersApi.me(),
+        providersApi.realizations().catch(() => ({ realizations: [] })),
+      ]);
       setMe(raw);
       const u: any = raw?.user ?? {};
       const prof: any = raw?.professional ?? {};
@@ -107,7 +110,6 @@ export function ProviderProfilePage() {
         professional: prof,
         extraSkills: Array.isArray(raw?.extraSkills) ? raw.extraSkills : [],
       });
-      const r: any = await providersApi.realizations();
       setRealizations(Array.isArray(r?.realizations) ? r.realizations : []);
     } catch {
       /* ignore */

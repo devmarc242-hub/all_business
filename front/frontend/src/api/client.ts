@@ -6,6 +6,39 @@ import type { ApiResponse } from '@shared/types';
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '/api/v1';
 const BASE = API_BASE;
 
+/** Messages clairs : aucun détail technique n'est montré à l'utilisateur. */
+export const SERVICE_UNAVAILABLE_MESSAGE = 'Service momentanément indisponible. Réessayez dans un instant.';
+export const NETWORK_ERROR_MESSAGE = 'Service momentanément indisponible. Vérifiez votre connexion et réessayez.';
+const REQUEST_TIMEOUT_MS = 30_000;
+
+function cleanMessage(status: number, raw: string): string {
+  const value = raw.trim();
+  if (
+    status >= 500 ||
+    !value ||
+    /erreur interne|erreur du serveur|erreur http|internal server|sql|econn|stack|typeerror|failed to fetch|networkerror|^erreur$/i.test(value)
+  ) {
+    return SERVICE_UNAVAILABLE_MESSAGE;
+  }
+  return value;
+}
+
+/** Coupe les attentes interminables : au-delà du délai, l'utilisateur est prévenu. */
+async function fetchWithTimeout(input: string, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function networkError(err: unknown): ApiError {
+  const aborted = err instanceof DOMException && err.name === 'AbortError';
+  return new ApiError(0, aborted ? 'timeout' : 'network', aborted ? SERVICE_UNAVAILABLE_MESSAGE : NETWORK_ERROR_MESSAGE);
+}
+
 /** Résout une URL d'asset renvoyée par l'API (chemin relatif) vers l'origine du backend. */
 export function resolveApiUrl(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -77,7 +110,7 @@ export async function renewSession(): Promise<boolean> {
   if (!refreshing) {
     refreshing = (async () => {
       try {
-        const res = await fetch(new URL(`${BASE}/auth/refresh`, window.location.origin), {
+        const res = await fetchWithTimeout(new URL(`${BASE}/auth/refresh`, window.location.origin).toString(), {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
           body: '{}',
@@ -137,9 +170,9 @@ export async function apiDownload(path: string, fallbackName: string): Promise<v
 
   let res: Response;
   try {
-    res = await fetch(url.toString(), { method: 'GET', headers, credentials: 'include' });
-  } catch {
-    throw new ApiError(0, 'network', 'Serveur injoignable — vérifiez votre connexion.');
+    res = await fetchWithTimeout(url.toString(), { method: 'GET', headers, credentials: 'include' });
+  } catch (err) {
+    throw networkError(err);
   }
 
   if (res.status === 401) {
@@ -153,10 +186,7 @@ export async function apiDownload(path: string, fallbackName: string): Promise<v
     try {
       const payload = (await res.json()) as ApiResponse<{ error?: { message?: string; code?: string } } | null>;
       if (payload && typeof payload === 'object' && 'error' in payload && payload.error) {
-        const raw = payload.error.message ?? '';
-        message = res.status >= 500 || !raw || /erreur interne|erreur du serveur|erreur http|sql|econn|stack/i.test(raw)
-          ? 'Erreur'
-          : raw;
+        message = cleanMessage(res.status, payload.error.message ?? '');
         code = payload.error.code ?? code;
       }
     } catch {
@@ -185,19 +215,28 @@ export async function apiDownload(path: string, fallbackName: string): Promise<v
 export async function apiBlobUrl(path: string, fallbackMime = 'image/jpeg'): Promise<string> {
   const headers: Record<string, string> = { Accept: fallbackMime };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-  let res = await fetch(new URL(`${BASE}${path}`, window.location.origin), {
-    method: 'GET',
-    headers,
-    credentials: 'include',
-  });
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(new URL(`${BASE}${path}`, window.location.origin).toString(), {
+      method: 'GET',
+      headers,
+      credentials: 'include',
+    });
+  } catch (err) {
+    throw networkError(err);
+  }
   if (res.status === 401 && (await renewSession())) {
     const retryHeaders: Record<string, string> = { Accept: fallbackMime };
     if (accessToken) retryHeaders.Authorization = `Bearer ${accessToken}`;
-    res = await fetch(new URL(`${BASE}${path}`, window.location.origin), {
-      method: 'GET',
-      headers: retryHeaders,
-      credentials: 'include',
-    });
+    try {
+      res = await fetchWithTimeout(new URL(`${BASE}${path}`, window.location.origin).toString(), {
+        method: 'GET',
+        headers: retryHeaders,
+        credentials: 'include',
+      });
+    } catch (err) {
+      throw networkError(err);
+    }
   }
   if (!res.ok) throw new ApiError(res.status, 'blob_error', `Fichier indisponible (${res.status})`);
   const blob = await res.blob();
@@ -219,9 +258,9 @@ export async function apiUpload<T>(path: string, file: File, extraFields: Record
 
   let res: Response;
   try {
-    res = await fetch(url.toString(), { method: 'POST', headers, body: form, credentials: 'include' });
-  } catch {
-    throw new ApiError(0, 'network', 'Serveur injoignable -- vérifiez votre connexion.');
+    res = await fetchWithTimeout(url.toString(), { method: 'POST', headers, body: form, credentials: 'include' });
+  } catch (err) {
+    throw networkError(err);
   }
 
   let payload: ApiResponse<T> | null = null;
@@ -239,9 +278,7 @@ export async function apiUpload<T>(path: string, file: File, extraFields: Record
       onUnauthorized?.();
     }
     const raw = payload && 'error' in payload ? payload.error.message : '';
-    const message = res.status >= 500 || !raw || /erreur interne|erreur du serveur|erreur http|sql|econn|stack/i.test(raw)
-      ? 'Erreur'
-      : raw;
+    const message = cleanMessage(res.status, raw);
     const code = payload && 'error' in payload ? payload.error.code : 'upload_error';
     throw new ApiError(res.status, code, message, payload && 'error' in payload ? payload.error.details : undefined);
   }
@@ -261,14 +298,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   let res: Response;
   try {
-    res = await fetch(url.toString(), {
+    res = await fetchWithTimeout(url.toString(), {
       method: options.method ?? 'GET',
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       credentials: 'include',
     });
-  } catch {
-    throw new ApiError(0, 'network', 'Serveur injoignable — vérifiez votre connexion.');
+  } catch (err) {
+    throw networkError(err);
   }
 
   let payload: ApiResponse<T> | null = null;
@@ -293,9 +330,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
     const isLogin = path === '/auth/login';
     const rawMessage = payload && 'error' in payload ? payload.error.message : '';
-    const safeMessage = res.status >= 500 || !rawMessage || /erreur interne|erreur du serveur|erreur http|sql|econn|stack/i.test(rawMessage)
-      ? 'Erreur'
-      : rawMessage;
+    const safeMessage = cleanMessage(res.status, rawMessage);
     const message = res.status === 401 && !isLogin ? '' : safeMessage;
     const code = payload && 'error' in payload ? payload.error.code : 'http_error';
     throw new ApiError(res.status, code, message, payload && 'error' in payload ? payload.error.details : undefined);

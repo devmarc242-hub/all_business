@@ -30,27 +30,25 @@ export function ProvidersPublicPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    const timer = window.setTimeout(() => {
-      publicProvidersApi
-        .list({
-          q: query.trim() || undefined,
-          sector: sector !== 'Tous' ? sector : undefined,
-          city: city !== 'Toutes' ? city : undefined,
-        })
-        .then((data) => {
-          if (cancelled) return;
-          setProviderList(data.items ?? []);
-          setSectors(data.sectors ?? []);
-          setError('');
-        })
-        .catch(() => {
-          if (cancelled) return;
-          setProviderList([]);
-          setError("L'annuaire est momentanément indisponible. Réessayez dans un instant.");
-        })
-        .finally(() => { if (!cancelled) setLoading(false); });
-    }, 260);
-    return () => { cancelled = true; window.clearTimeout(timer); };
+    publicProvidersApi
+      .list({
+        q: query.trim() || undefined,
+        sector: sector !== 'Tous' ? sector : undefined,
+        city: city !== 'Toutes' ? city : undefined,
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setProviderList(data.items ?? []);
+        setSectors(data.sectors ?? []);
+        setError('');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setProviderList([]);
+        setError("L'annuaire est momentanément indisponible. Réessayez dans un instant.");
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [query, city, sector]);
 
   /* Toutes les villes du Congo (A → Z) + villes réellement présentes dans l'annuaire. */

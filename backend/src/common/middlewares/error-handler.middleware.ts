@@ -26,7 +26,7 @@ export function errorHandler(
   let status = 500;
   let code = 'INTERNAL_ERROR';
   // Message neutre côté utilisateur ; le détail technique reste dans les journaux.
-  let message = 'Erreur';
+  let message = 'Service momentanément indisponible. Réessayez dans un instant.';
   let details: unknown;
 
   if (err instanceof AppError) {
