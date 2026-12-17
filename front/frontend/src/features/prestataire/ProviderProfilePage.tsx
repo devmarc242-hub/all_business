@@ -1,37 +1,59 @@
-// Profil professionnel du prestataire — informations personnelles, présentation,
-// disponibilité, avis reçus et note/commentaire dès qu'une mission est terminée.
+// Profil professionnel du prestataire — informations publiques, photo recadrée,
+// réalisations, adresse physique, disponibilité, identification KYC et mot de passe.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Edit3, Eye, EyeOff } from 'lucide-react';
-import { profileApi, providersApi, usersApi, type ProviderProfile, type ProviderRow } from '../../api/endpoints';
+import { Link } from 'react-router-dom';
+import { Edit3, Eye, EyeOff, ImagePlus, MapPin, ShieldCheck, Trash2 } from 'lucide-react';
+import { profileApi, providersApi, usersApi, type ProviderProfile } from '../../api/endpoints';
 import { Button, PageHeader, Spinner } from '../../components/ui';
 import { StatusBadge } from '../client-particulier/client-ui';
-function ErrorMessage({ children }: { children: React.ReactNode }) { return <div className="error-msg">{children}</div>; }
-function errMessage(err: unknown): string { return err instanceof Error ? err.message : 'Erreur inconnue'; }
-import './prestataire.css';
+import { CONGO_CITIES } from '@shared/geo';
 import { useAvatarUrl } from '../../common/hooks/useAvatarUrl';
+import './prestataire.css';
 
+function ErrorMessage({ children }: { children: React.ReactNode }) {
+  return <div className="error-msg">{children}</div>;
+}
+function errMessage(err: unknown): string {
+  return err instanceof Error ? err.message : 'Erreur inconnue';
+}
 function displayName(p: ProviderProfile | null): string {
   if (!p) return 'Profil';
   return `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || p.businessName || p.publicId || 'Profil';
 }
+function initials(first?: string | null, last?: string | null): string {
+  const a = (first ?? '').trim().charAt(0);
+  const b = (last ?? '').trim().charAt(0);
+  return (a + b).toUpperCase() || 'P';
+}
+
+const CROP_FRAME = 256;
 
 export function ProviderProfilePage() {
-  const { id } = useParams<{ id?: string }>();
-  const currentPublicId: string | null = null;
-
   const [profile, setProfile] = useState<ProviderProfile | null>(null);
-  const [row, setRow] = useState<ProviderRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const [me, setMe] = useState<any>(null);
-  const [publicForm, setPublicForm] = useState({ isVisible: true, professionalTitle: '', businessName: '', specialty: '', domain: '', city: '', zone: '', bio: '' });
+  const [publicForm, setPublicForm] = useState({
+    isVisible: true,
+    professionalTitle: '',
+    businessName: '',
+    specialty: '',
+    domain: '',
+    city: '',
+    zone: '',
+    bio: '',
+  });
   const [savingPublic, setSavingPublic] = useState(false);
   const [publicMsg, setPublicMsg] = useState('');
+  const [addressValue, setAddressValue] = useState('');
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressMsg, setAddressMsg] = useState('');
   const [realizations, setRealizations] = useState<any[]>([]);
   const [realForm, setRealForm] = useState({ title: '', description: '', file: null as File | null });
+  const [realFileLabel, setRealFileLabel] = useState('');
   const [editingRealId, setEditingRealId] = useState<number | null>(null);
   const [editRealTitle, setEditRealTitle] = useState('');
   const [editRealDesc, setEditRealDesc] = useState('');
@@ -44,27 +66,49 @@ export function ProviderProfilePage() {
   const [cropZoom, setCropZoom] = useState(1);
   const [cropX, setCropX] = useState(0);
   const [cropY, setCropY] = useState(0);
+  const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
   const cropImageRef = useRef<HTMLImageElement | null>(null);
   const avatarUrl = useAvatarUrl(me?.user?.avatarUrl ?? null);
 
   const refreshMe = async () => {
     try {
-      const raw = await providersApi.me();
+      const raw: any = await providersApi.me();
       setMe(raw);
-      const p: any = (raw as any)?.user ?? {};
-      const prof: any = (raw as any)?.professional ?? {};
+      const u: any = raw?.user ?? {};
+      const prof: any = raw?.professional ?? {};
+      const p: any = raw?.profile ?? {};
+      setAddressValue(String(u?.address ?? ''));
       setPublicForm({
-        isVisible: Boolean((raw as any)?.isVisible ?? true),
+        isVisible: Boolean(raw?.isVisible ?? true),
         professionalTitle: String(prof?.professionalTitle ?? ''),
-        businessName: String(p?.businessName ?? ''),
+        businessName: String(u?.businessName ?? ''),
         specialty: String(prof?.specialty ?? ''),
         domain: String(prof?.domain ?? ''),
-        city: String(p?.city ?? ''),
-        zone: String(p?.zone ?? ''),
-        bio: String((raw as any)?.profile?.bio ?? ''),
+        city: String(u?.city ?? ''),
+        zone: String(u?.zone ?? ''),
+        bio: String(p?.bio ?? ''),
       });
-      const r = await providersApi.realizations();
-      setRealizations(Array.isArray((r as any)?.realizations) ? (r as any).realizations : []);
+      setProfile({
+        publicId: String(u?.publicId ?? ''),
+        firstName: u?.firstName ?? null,
+        lastName: u?.lastName ?? null,
+        businessName: u?.businessName ?? null,
+        legalName: p?.legal_name ?? null,
+        bio: p?.bio ?? null,
+        status: String(p?.status ?? 'active'),
+        accountType: 'provider',
+        kycStatus: raw?.kycStatus ?? null,
+        specialties: Array.isArray(raw?.specialties) ? raw.specialties : [],
+        serviceAreas: Array.isArray(raw?.serviceAreas) ? raw.serviceAreas.map((a: any) => String(a.area_name)) : [],
+        address: u?.address ?? null,
+        city: u?.city ?? null,
+        zone: u?.zone ?? null,
+        availability: prof?.availability ?? null,
+        professional: prof,
+        extraSkills: Array.isArray(raw?.extraSkills) ? raw.extraSkills : [],
+      });
+      const r: any = await providersApi.realizations();
+      setRealizations(Array.isArray(r?.realizations) ? r.realizations : []);
     } catch {
       /* ignore */
     }
@@ -72,22 +116,11 @@ export function ProviderProfilePage() {
 
   useEffect(() => {
     setLoading(true);
-    setError('');
-    Promise.all([
-      id ? providersApi.profile(id).catch(() => null) : profileApi.me().then((r) => r as unknown as ProviderProfile).catch(() => null),
-      id ? providersApi.search({ q: id ?? '' }).then((d) => (Array.isArray(d?.items) ? d.items[0] ?? null : null)).catch(() => null) : Promise.resolve(null),
-    ]).then(([prof, rowData]) => {
-      if (prof) setProfile(prof as ProviderProfile);
-      if (rowData) setRow(rowData as ProviderRow);
-      setLoading(false);
-    }).catch(() => setLoading(false));
-    if (!id) refreshMe();
-  }, [id, currentPublicId]);
+    refreshMe().finally(() => setLoading(false));
+  }, []);
 
-  const avatar = useMemo(() => null, [profile, row]);
-  const name = useMemo(() => displayName(profile ?? (row as unknown as ProviderProfile | null)), [profile, row]);
-  const kycStatus = profile?.kycStatus ?? row?.kyc_status;
-
+  const name = useMemo(() => displayName(profile), [profile]);
+  const kycStatus = profile?.kycStatus;
 
   /* ---------- Disponibilité ---------- */
   const [editingAvailability, setEditingAvailability] = useState(false);
@@ -99,12 +132,9 @@ export function ProviderProfilePage() {
   ] as const;
   const [availabilityChoice, setAvailabilityChoice] = useState<string>('');
   const currentAvailability = useMemo(() => {
-    const raw = profile?.availability ?? row?.work_mode ?? '';
-    if (raw === 'available' || raw === 'fulltime') return availabilityOptions[0];
-    if (raw === 'busy' || raw === 'parttime') return availabilityOptions[1];
-    if (raw === 'unavailable' || raw === 'on_demandé') return availabilityOptions[2];
-    return null;
-  }, [profile, row]);
+    const raw = profile?.availability ?? '';
+    return availabilityOptions.find((option) => option.value === raw) ?? null;
+  }, [profile]);
   useEffect(() => {
     setAvailabilityChoice(currentAvailability?.value ?? 'available');
   }, [currentAvailability]);
@@ -114,7 +144,8 @@ export function ProviderProfilePage() {
     setSaving(true);
     setEditingAvailabilityError('');
     try {
-      await profileApi.update({ availability: next.value });
+      await providersApi.updateMe({ availability: next.value });
+      await refreshMe();
       setProfile((p) => (p ? { ...p, availability: next.value } : p));
       setEditingAvailability(false);
     } catch (err) {
@@ -170,6 +201,22 @@ export function ProviderProfilePage() {
     }
   };
 
+  const saveAddress = async () => {
+    setSavingAddress(true);
+    setAddressMsg('');
+    try {
+      await usersApi.updateMe({ address: addressValue.trim() });
+      await refreshMe();
+      setEditingAddress(false);
+      setAddressMsg('Adresse enregistrée.');
+    } catch (err) {
+      setAddressMsg(errMessage(err) ?? 'Erreur');
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
+  /* ---------- Photo de profil (recadrage, repositionnement, zoom) ---------- */
   const uploadAvatar = async (file: File | undefined) => {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -187,23 +234,39 @@ export function ProviderProfilePage() {
     if (avatarInputRef.current) avatarInputRef.current.value = '';
   };
 
+  const onCropPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { startX: event.clientX, startY: event.clientY, baseX: cropX, baseY: cropY };
+  };
+  const onCropPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const nx = drag.baseX + (event.clientX - drag.startX);
+    const ny = drag.baseY + (event.clientY - drag.startY);
+    setCropX(Math.max(-140, Math.min(140, nx)));
+    setCropY(Math.max(-140, Math.min(140, ny)));
+  };
+  const onCropPointerUp = () => { dragRef.current = null; };
+
   const saveCroppedAvatar = async () => {
     if (!cropImageRef.current) return;
     setSaving(true);
     setError('');
     try {
       const image = cropImageRef.current;
-      const size = 256;
+      const size = 512;
+      const ratio = size / CROP_FRAME;
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas indisponible');
-      const scale = cropZoom;
-      const drawWidth = image.naturalWidth * scale;
-      const drawHeight = image.naturalHeight * scale;
-      const x = (size - drawWidth) / 2 + cropX;
-      const y = (size - drawHeight) / 2 + cropY;
+      // Même cadrage que l'aperçu : l'image couvre le cadre, puis zoom + déplacement.
+      const cover = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+      const drawWidth = image.naturalWidth * cover * cropZoom;
+      const drawHeight = image.naturalHeight * cover * cropZoom;
+      const x = (size - drawWidth) / 2 + cropX * ratio;
+      const y = (size - drawHeight) / 2 + cropY * ratio;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, size, size);
       ctx.drawImage(image, x, y, drawWidth, drawHeight);
@@ -232,6 +295,7 @@ export function ProviderProfilePage() {
     }
   };
 
+  /* ---------- Réalisations ---------- */
   const addRealization = async () => {
     if (!realForm.title.trim()) { setRealMsg('Titre obligatoire'); return; }
     if (realizations.length >= 8) { setRealMsg('Maximum 8 réalisations'); return; }
@@ -240,6 +304,7 @@ export function ProviderProfilePage() {
     try {
       await providersApi.addRealization(realForm.title.trim(), realForm.description.trim() || undefined, realForm.file);
       setRealForm({ title: '', description: '', file: null });
+      setRealFileLabel('');
       await refreshMe();
       setRealMsg('Réalisation ajoutée.');
     } catch (err) {
@@ -289,9 +354,14 @@ export function ProviderProfilePage() {
 
   const publicId = me?.user?.publicId ?? profile?.publicId ?? '';
   const publicLink = `${window.location.origin}/professionnels/${publicId}`;
+  const cityOptions = useMemo(() => {
+    const set = new Set<string>(CONGO_CITIES);
+    if (publicForm.city) set.add(publicForm.city);
+    return [...set].sort((a, b) => a.localeCompare(b, 'fr'));
+  }, [publicForm.city]);
 
   if (loading) return <Spinner label="Chargement du profil..." />;
-  if (error) return <ErrorMessage>{error}</ErrorMessage>;
+  if (error && !profile) return <ErrorMessage>{error}</ErrorMessage>;
 
   return (
     <div className="provider-profile">
@@ -303,106 +373,218 @@ export function ProviderProfilePage() {
         </div>
       </PageHeader>
 
-      <div className="provider-profile__blocks" style={{ display: 'grid', gap: 16, marginBottom: 24 }}>
-        {/* Bloc 1 + 3 : Informations publiques + photo/lien */}
-        <section className="card" style={{ padding: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: 260 }}>
+      <div className="provider-profile__blocks">
+        {/* ---------- Informations publiques ---------- */}
+        <section className="card provider-public-card">
+          <div className="provider-public-card__head">
+            <div>
               <h3>Informations publiques</h3>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0' }}>
-                <input type="checkbox" checked={publicForm.isVisible} onChange={(e) => setPublicForm({ ...publicForm, isVisible: e.target.checked })} />
-                Profil visible dans l'annuaire
-              </label>
-              <div className="field" style={{ marginBottom: 8 }}>
-                <span>Profil</span>
-                <input value={publicForm.professionalTitle} onChange={(e) => setPublicForm({ ...publicForm, professionalTitle: e.target.value })} placeholder="Profil professionnel" />
-              </div>
-              <div className="field" style={{ marginBottom: 8 }}>
-                <span>Entreprise</span>
-                <input value={publicForm.businessName} onChange={(e) => setPublicForm({ ...publicForm, businessName: e.target.value })} placeholder="Nom de l'entreprise" />
-              </div>
-              <div className="field" style={{ marginBottom: 8 }}>
-                <span>Spécialité</span>
-                <input value={publicForm.specialty} onChange={(e) => setPublicForm({ ...publicForm, specialty: e.target.value })} placeholder="Spécialité" />
-              </div>
-              <div className="field" style={{ marginBottom: 8 }}>
-                <span>Domaine</span>
-                <input value={publicForm.domain} onChange={(e) => setPublicForm({ ...publicForm, domain: e.target.value })} placeholder="Domaine d'intervention" />
-              </div>
-              <div className="field" style={{ marginBottom: 8 }}>
-                <span>Ville</span>
-                <select value={publicForm.city} onChange={(e) => setPublicForm({ ...publicForm, city: e.target.value })}>
-                  <option value="">-- choisir --</option>
-                  {['Brazzaville','Pointe-Noire','Dolisie','Kayi','Ouesso','Oyo','Mvoundou','Madzingo','Sibiti','Nkala','Djambala','Ewo','Gomboma','Mossendjo'].map((v) => <option key={v} value={v}>{v}</option>)}
-                </select>
-              </div>
-              <div className="field" style={{ marginBottom: 8 }}>
-                <span>Quartier / arrondissement</span>
-                <input value={publicForm.zone} onChange={(e) => setPublicForm({ ...publicForm, zone: e.target.value })} />
-              </div>
-              <div className="field" style={{ marginBottom: 8 }}>
-                <span>Présentation</span>
-                <textarea value={publicForm.bio} onChange={(e) => setPublicForm({ ...publicForm, bio: e.target.value })} rows={2} />
-              </div>
-              <button className="btn btn--primary" disabled={savingPublic} onClick={() => void savePublic()}>{savingPublic ? 'Enregistrement...' : 'Enregistrer'}</button>
-              {publicMsg && <p style={{ marginTop: 8 }}>{publicMsg}</p>}
+              <p className="provider-card-note">
+                Ces informations sont affichées sur votre fiche publique dans l&apos;annuaire.
+              </p>
             </div>
-            {/* Bloc 3 : photo + lien */}
-            <div style={{ minWidth: 220, textAlign: 'center' }}>
-              <div style={{ width: 88, height: 88, borderRadius: '50%', overflow: 'hidden', margin: '0 auto 8px', background: 'var(--cl-surface-2)', border: '1px solid var(--cl-line)' }}>
-                {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ lineHeight: '96px', fontSize: 32 }}>{(profile?.firstName ?? 'P').charAt(0)}</span>}
+            <label className="provider-switch">
+              <input
+                type="checkbox"
+                checked={publicForm.isVisible}
+                onChange={(e) => setPublicForm({ ...publicForm, isVisible: e.target.checked })}
+              />
+              <span>Profil visible dans l&apos;annuaire</span>
+            </label>
+          </div>
+
+          <div className="provider-public-card__body">
+            <div className="provider-public-card__fields">
+              <div className="provider-form-grid">
+                <label className="field">
+                  <span>Profil</span>
+                  <input
+                    value={publicForm.professionalTitle}
+                    onChange={(e) => setPublicForm({ ...publicForm, professionalTitle: e.target.value })}
+                    placeholder="Ex. : Électricien, Développeur web"
+                  />
+                </label>
+                <label className="field">
+                  <span>Entreprise</span>
+                  <input
+                    value={publicForm.businessName}
+                    onChange={(e) => setPublicForm({ ...publicForm, businessName: e.target.value })}
+                    placeholder="Nom de l'entreprise"
+                  />
+                </label>
+                <label className="field">
+                  <span>Spécialité</span>
+                  <input
+                    value={publicForm.specialty}
+                    onChange={(e) => setPublicForm({ ...publicForm, specialty: e.target.value })}
+                    placeholder="Spécialité"
+                  />
+                </label>
+                <label className="field">
+                  <span>Domaine d&apos;intervention</span>
+                  <input
+                    value={publicForm.domain}
+                    onChange={(e) => setPublicForm({ ...publicForm, domain: e.target.value })}
+                    placeholder="Domaine d'intervention"
+                  />
+                </label>
+                <label className="field">
+                  <span>Ville</span>
+                  <select
+                    value={publicForm.city}
+                    onChange={(e) => setPublicForm({ ...publicForm, city: e.target.value })}
+                  >
+                    <option value="">-- choisir --</option>
+                    {cityOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Quartier / arrondissement</span>
+                  <input
+                    value={publicForm.zone}
+                    onChange={(e) => setPublicForm({ ...publicForm, zone: e.target.value })}
+                    placeholder="Ex. : Moungali"
+                  />
+                </label>
+                <label className="field provider-form-grid__full">
+                  <span>Brève présentation</span>
+                  <textarea
+                    value={publicForm.bio}
+                    onChange={(e) => setPublicForm({ ...publicForm, bio: e.target.value })}
+                    rows={3}
+                    placeholder="Présentez votre activité en quelques lignes."
+                  />
+                </label>
               </div>
-              <input ref={avatarInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => void uploadAvatar(e.target.files?.[0])} />
-              <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-                <button className="btn btn--secondary" onClick={() => avatarInputRef.current?.click()}>Ajouter/Modifier photo</button>
-                <button className="btn btn--secondary" onClick={() => void removeAvatar()}>Retirer</button>
-              </div>
-              <div style={{ fontSize: 12, wordBreak: 'break-all', marginBottom: 8 }}>{publicLink}</div>
-              <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button className="btn btn--secondary" onClick={() => navigator.clipboard.writeText(publicLink)}>Copier le lien</button>
-                <Link className="btn btn--primary provider-profile__public-link" to={`/professionnels/${publicId}?from=profil`}>Voir ma page</Link>
+              <div className="provider-public-card__save">
+                <button className="btn btn--primary" disabled={savingPublic} onClick={() => void savePublic()}>
+                  {savingPublic ? 'Enregistrement...' : 'Enregistrer les informations'}
+                </button>
+                {publicMsg ? <span className="provider-save-msg">{publicMsg}</span> : null}
               </div>
             </div>
+
+            <aside className="provider-photo-panel">
+              <span className="provider-photo-panel__label">Photo de profil</span>
+              <div className="provider-photo-panel__avatar">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={`Photo de ${name}`} />
+                ) : (
+                  <span aria-hidden="true">{initials(profile?.firstName, profile?.lastName)}</span>
+                )}
+              </div>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => void uploadAvatar(e.target.files?.[0])}
+              />
+              <div className="provider-photo-panel__actions">
+                <button type="button" className="btn btn--secondary" onClick={() => avatarInputRef.current?.click()}>
+                  <ImagePlus size={14} /> {avatarUrl ? 'Modifier la photo' : 'Ajouter une photo'}
+                </button>
+                {avatarUrl ? (
+                  <button type="button" className="btn btn--secondary provider-photo-panel__remove" disabled={saving} onClick={() => void removeAvatar()}>
+                    <Trash2 size={14} /> Retirer la photo
+                  </button>
+                ) : null}
+              </div>
+              <div className="provider-photo-panel__link">{publicLink}</div>
+              <div className="provider-photo-panel__link-actions">
+                <button type="button" className="btn btn--secondary" onClick={() => navigator.clipboard.writeText(publicLink)}>
+                  Copier le lien
+                </button>
+                <Link className="btn btn--primary provider-profile__public-link" to={`/professionnels/${publicId}?from=profil`}>
+                  Voir ma page
+                </Link>
+              </div>
+            </aside>
           </div>
         </section>
 
-        {/* Bloc 2 : Réalisations */}
-        <section className="card" style={{ padding: 16 }}>
+        {/* ---------- Réalisations ---------- */}
+        <section className="card provider-realizations">
           <h3>Réalisations</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
-            {realizations.map((r) => (
-              editingRealId === Number(r.id) ? (
-                <div key={r.id} style={{ border: '1px solid var(--cl-line)', borderRadius: 10, padding: 8, display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--cl-surface-2)' }}>
-                  <input value={editRealTitle} onChange={(e) => setEditRealTitle(e.target.value)} placeholder="Titre (obligatoire)" />
-                  <textarea value={editRealDesc} onChange={(e) => setEditRealDesc(e.target.value)} placeholder="Description (facultative)" rows={2} />
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn btn--primary" disabled={savingReal} onClick={() => void saveRealization(Number(r.id))}>{savingReal ? 'Enregistrement...' : 'Enregistrer'}</button>
-                    <button className="btn btn--secondary" onClick={cancelEditRealization}>Annuler</button>
+          <p className="provider-card-note">Présentez jusqu&apos;à 8 réalisations avec une photo, un titre et une description.</p>
+
+          {realizations.length > 0 ? (
+            <div className="provider-realizations__list">
+              {realizations.map((r) => (
+                editingRealId === Number(r.id) ? (
+                  <div key={r.id} className="provider-realization provider-realization--edit">
+                    <label className="field">
+                      <span>Titre</span>
+                      <input value={editRealTitle} onChange={(e) => setEditRealTitle(e.target.value)} placeholder="Titre (obligatoire)" />
+                    </label>
+                    <label className="field">
+                      <span>Description</span>
+                      <textarea value={editRealDesc} onChange={(e) => setEditRealDesc(e.target.value)} placeholder="Description (facultative)" rows={2} />
+                    </label>
+                    <div className="provider-realization__actions">
+                      <button className="btn btn--primary" disabled={savingReal} onClick={() => void saveRealization(Number(r.id))}>
+                        {savingReal ? 'Enregistrement...' : 'Enregistrer'}
+                      </button>
+                      <button className="btn btn--secondary" onClick={cancelEditRealization}>Annuler</button>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div key={r.id} style={{ border: '1px solid var(--cl-line)', borderRadius: 10, padding: 8, display: 'flex', gap: 8, alignItems: 'center', background: 'var(--cl-surface-2)' }}>
-                  {r.photoFileId && <img src={`/api/v1/providers/realizations/${r.id}/photo`} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} />}
-                  <div style={{ flex: 1 }}>
-                    <strong>{r.title}</strong>
-                    {r.description && <p style={{ margin: 0, fontSize: 13 }}>{r.description}</p>}
+                ) : (
+                  <div key={r.id} className="provider-realization">
+                    {r.photoFileId ? (
+                      <img className="provider-realization__thumb" src={`/api/v1/providers/realizations/${r.id}/photo`} alt={r.title} />
+                    ) : (
+                      <span className="provider-realization__thumb provider-realization__thumb--empty" aria-hidden="true">—</span>
+                    )}
+                    <div className="provider-realization__body">
+                      <strong>{r.title}</strong>
+                      {r.description ? <p>{r.description}</p> : null}
+                    </div>
+                    <div className="provider-realization__actions">
+                      <button className="btn btn--secondary" onClick={() => startEditRealization(r)}>Modifier</button>
+                      <button className="btn btn--secondary" onClick={() => void deleteRealization(r.id)}>Supprimer</button>
+                    </div>
                   </div>
-                  <button className="btn btn--secondary" onClick={() => startEditRealization(r)}>Modifier</button>
-                  <button className="btn btn--secondary" onClick={() => void deleteRealization(r.id)}>Supprimer</button>
-                </div>
-              )
-            ))}
-          </div>
-          <details>
-            <summary>Ajouter une réalisation</summary>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-              <input type="file" accept="image/*" onChange={(e) => setRealForm({ ...realForm, file: e.target.files?.[0] ?? null })} />
-              <input placeholder="Titre (obligatoire)" value={realForm.title} onChange={(e) => setRealForm({ ...realForm, title: e.target.value })} />
-              <textarea placeholder="Description (facultative)" value={realForm.description} onChange={(e) => setRealForm({ ...realForm, description: e.target.value })} rows={2} />
-              <button className="btn btn--primary" disabled={addingReal} onClick={() => void addRealization()}>{addingReal ? 'Ajout...' : 'Ajouter la réalisation'}</button>
-              {realMsg && <p>{realMsg}</p>}
+                )
+              ))}
             </div>
-          </details>
+          ) : (
+            <p className="provider-card-note">Aucune réalisation pour le moment.</p>
+          )}
+
+          <div className="provider-realization-form">
+            <h4>Ajouter une réalisation</h4>
+            <div className="provider-form-grid">
+              <label className="field provider-form-grid__full">
+                <span>Photo de la réalisation</span>
+                <span className="provider-file-input">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      setRealForm({ ...realForm, file });
+                      setRealFileLabel(file ? file.name : '');
+                    }}
+                  />
+                  <span className="provider-file-input__label">{realFileLabel || 'Choisir une image'}</span>
+                </span>
+              </label>
+              <label className="field">
+                <span>Titre</span>
+                <input placeholder="Titre (obligatoire)" value={realForm.title} onChange={(e) => setRealForm({ ...realForm, title: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Description</span>
+                <textarea placeholder="Description (facultative)" value={realForm.description} onChange={(e) => setRealForm({ ...realForm, description: e.target.value })} rows={2} />
+              </label>
+            </div>
+            <div className="provider-realization-form__foot">
+              <button className="btn btn--primary provider-realization-form__submit" disabled={addingReal} onClick={() => void addRealization()}>
+                <ImagePlus size={15} /> {addingReal ? 'Ajout...' : 'Ajouter une réalisation'}
+              </button>
+              {realMsg ? <span className="provider-save-msg">{realMsg}</span> : null}
+            </div>
+          </div>
         </section>
       </div>
 
@@ -411,97 +593,80 @@ export function ProviderProfilePage() {
         <section className="provider-profile__left">
           <div className="provider-profile__identity">
             <div className="provider-profile__avatar-row">
-              <div className="provider-profile__avatar">{name.charAt(0)}</div>
+              <div className="provider-profile__avatar">
+                {avatarUrl ? <img src={avatarUrl} alt={`Photo de ${name}`} /> : initials(profile?.firstName, profile?.lastName)}
+              </div>
               <div>
                 <h2 className="provider-profile__name">{name}</h2>
-                <p className="provider-profile__meta">
-                  {profile?.businessName ?? row?.business_name ?? ''}
-                </p>
+                <p className="provider-profile__meta">{profile?.businessName ?? ''}</p>
               </div>
             </div>
 
             <dl className="provider-profile__info">
               <div>
                 <dt>Entreprise</dt>
-                <dd>{profile?.businessName ?? row?.business_name ?? '—'}</dd>
+                <dd>{profile?.businessName ?? '—'}</dd>
               </div>
               <div>
                 <dt>Spécialité</dt>
-                <dd>{profile?.specialties?.[0]?.name ?? row?.specialties?.[0] ?? '—'}</dd>
+                <dd>{profile?.professional?.specialty ?? profile?.specialties?.[0]?.name ?? '—'}</dd>
               </div>
               <div>
-                <dt>Domaines d\u2019intervention</dt>
-                <dd>
-                  {(profile?.specialties?.slice(1)?.map((s) => s.name).join(', ') ?? row?.specialties ?? '—') ||
-                    (profile?.serviceAreas?.[0] ?? row?.service_areas?.[0] ?? '—')}
-                </dd>
+                <dt>Domaine d&apos;intervention</dt>
+                <dd>{profile?.professional?.domain ?? profile?.serviceAreas?.[0] ?? '—'}</dd>
               </div>
               <div>
                 <dt>Localisation</dt>
-                <dd>
-                  {profile?.serviceAreas?.[0] ?? row?.service_areas?.[0] ?? '—'}
-                  {profile?.serviceAreas?.length ? profile.serviceAreas.length : row?.service_areas ? row.service_areas.split(' · ').length : 0} zone
-                  {profile?.serviceAreas?.length ? profile.serviceAreas.length - 1 : row?.service_areas ? row.service_areas.split(' · ').length - 1 : 0 > 0 ? `(${profile?.serviceAreas?.length ? profile.serviceAreas.length - 1 : row?.service_areas ? row.service_areas.split(' · ').length - 1 : 0} autres)` : ''}
-                </dd>
+                <dd>{[profile?.zone, profile?.city].filter(Boolean).join(', ') || '—'}</dd>
               </div>
             </dl>
           </div>
 
           <div className="provider-profile__summary card">
             <h3 className="provider-profile__section-title">Présentation professionnelle</h3>
-            <p className="provider-profile__bio">{profile?.bio ?? row?.bio ?? 'Aucune présentation renseignée.'}</p>
-            <div className="provider-profile__dossier">
-              <StatusBadge status={kycStatus ?? ''} />
-              <span className="provider-profile__dossier-text">
-                {kycStatus === 'approved' ? 'Dossier KYC validé' : kycStatus === 'rejected' ? 'Dossier KYC rejeté' : 'Vérification KYC en cours'}
-              </span>
-            </div>
-          </div>
-
-          {/* Partie facultative : justificatif de formation/compétence */}
-          <div className="provider-profile__proof card">
-            <h3 className="provider-profile__section-title">Justificatif professionnel</h3>
-            <p className="provider-profile__help">Importez une image ou un document attestant d\u2019une formation ou d\u2019une compétence professionnelle.</p>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,application/pdf"
-              className="provider-profile__proof-input"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                if (!profile?.publicId) return;
-                setSaving(true);
-                setError('');
-                profileApi.uploadProof(file)
-                  .then(() => setError(''))
-                  .catch((err) => setError(errMessage(err) ?? 'Impossible d\u2019importer le justificatif.'))
-                  .finally(() => setSaving(false));
-              }}
-            />
-            {saving ? <Spinner label="Importation..." /> : error ? <ErrorMessage>{error}</ErrorMessage> : null}
+            <p className="provider-profile__bio">{profile?.bio || 'Aucune présentation renseignée.'}</p>
           </div>
         </section>
 
-        {/* ---------- Colonne de droite : disponibilité, adresse et mot de passe ---------- */}
+        {/* ---------- Colonne de droite : adresse, disponibilité, KYC, mot de passe ---------- */}
         <aside className="provider-profile__right">
-          <div className="provider-profile__card">
-            <div className="provider-profile__row">
-              <div className="provider-profile__field">
-                <label className="provider-profile__field-label">Adresse physique</label>
-                <input
-                  className="provider-profile__field-input"
-                  value={profile?.address ?? ''}
-                  readOnly
-                  placeholder="Ex. : 25 avenue de la Paix, Brazzaville"
-                />
-              </div>
-              <div className="provider-profile__field provider-profile__field--sm">
-                <Button variant="secondary" onClick={() => window.location.replace('/parametres-compte')}>
-                  <Edit3 size={14} /> Changer de mot de passe
-                </Button>
+          <div className="provider-profile__card provider-address-card">
+            <div className="provider-address-card__head">
+              <span className="provider-address-card__icon" aria-hidden="true"><MapPin size={16} /></span>
+              <div>
+                <h3 className="provider-profile__section-title">Adresse physique</h3>
+                <p className="provider-card-note">Adresse renseignée sur votre compte.</p>
               </div>
             </div>
+            {editingAddress ? (
+              <div className="provider-address-card__edit">
+                <input
+                  className="provider-profile__field-input"
+                  value={addressValue}
+                  onChange={(e) => setAddressValue(e.target.value)}
+                  placeholder="Ex. : 25 avenue de la Paix, Brazzaville"
+                />
+                <div className="provider-profile__availability-actions">
+                  <Button variant="secondary" onClick={() => { setAddressValue(profile?.address ?? ''); setEditingAddress(false); }}>Annuler</Button>
+                  <Button variant="primary" disabled={savingAddress} onClick={() => void saveAddress()}>
+                    {savingAddress ? 'Enregistrement...' : 'Enregistrer'}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="provider-address-card__value">
+                  {profile?.address || 'Aucune adresse renseignée'}
+                </div>
+                <button type="button" className="btn btn--secondary provider-address-card__link" onClick={() => setEditingAddress(true)}>
+                  <Edit3 size={14} /> Modifier l&apos;adresse
+                </button>
+              </>
+            )}
+            {addressMsg ? <span className="provider-save-msg">{addressMsg}</span> : null}
+          </div>
 
+          <div className="provider-profile__card">
             <div className="provider-profile__availability">
               {editingAvailability ? (
                 <div className="provider-profile__availability-edit">
@@ -521,15 +686,12 @@ export function ProviderProfilePage() {
                     ))}
                   </div>
                   <div className="provider-profile__availability-actions">
-                    <Button variant="secondary" onClick={() => setEditingAvailability(false)}>
-                      Annuler
-                    </Button>
+                    <Button variant="secondary" onClick={() => setEditingAvailability(false)}>Annuler</Button>
                     <Button
                       variant="primary"
-                     
                       onClick={() => {
                         const selected = availabilityOptions.find((o) => o.value === availabilityChoice) ?? availabilityOptions[0];
-                        saveAvailability(selected);
+                        void saveAvailability(selected);
                       }}
                       disabled={saving}
                     >
@@ -548,20 +710,34 @@ export function ProviderProfilePage() {
                       <span className="provider-profile__availability-value muted">Non déclaré</span>
                     )}
                   </div>
-                  <Button
-                    variant="secondary"
-                   
-                    onClick={() => setEditingAvailability(true)}
-                  >
-                    Modifier
-                  </Button>
+                  <Button variant="secondary" onClick={() => setEditingAvailability(true)}>Modifier</Button>
                 </div>
               )}
             </div>
           </div>
 
+          {/* Identification KYC : informations KYC uniquement */}
+          <div className="provider-profile__card provider-kyc-card">
+            <div className="provider-kyc-card__head">
+              <span className="provider-kyc-card__icon" aria-hidden="true"><ShieldCheck size={16} /></span>
+              <h3 className="provider-profile__section-title">Identification KYC</h3>
+            </div>
+            <div className="provider-profile__dossier">
+              <StatusBadge status={kycStatus ?? ''} />
+              <span className="provider-profile__dossier-text">
+                {kycStatus === 'approved'
+                  ? 'Dossier KYC validé'
+                  : kycStatus === 'rejected'
+                    ? 'Dossier KYC rejeté'
+                    : 'Vérification KYC en cours'}
+              </span>
+            </div>
+            <Link className="btn btn--secondary provider-kyc-card__link" to="/kyc">
+              Voir mon identification KYC
+            </Link>
+          </div>
 
-          {/* ---------- Mot de passe ---------- */}
+          {/* Mot de passe : une seule entrée */}
           <div className="provider-profile__card">
             <h3 className="provider-profile__section-title">Mot de passe</h3>
             {changingPassword ? (
@@ -590,14 +766,12 @@ export function ProviderProfilePage() {
                       value={changePasswordForm.password}
                       onChange={(e) => setChangePasswordForm((f) => ({ ...f, password: e.target.value }))}
                       autoComplete="new-password"
-                      placeholder="Au moins 10 caractères, majuscule + chiffre"
+                      placeholder="Au moins 10 caractères"
                     />
                     <button type="button" onClick={() => setPwdVisible((v) => ({ ...v, password: !v.password }))} aria-label={pwdVisible.password ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--cl-muted, #667085)', padding: 4 }}>{pwdVisible.password ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                   </div>
-                  {changePasswordForm.password && !/^[A-Za-z0-9]{10,}$/.test(changePasswordForm.password) && (
-                    <small className="provider-profile__field-error">
-                      Au moins 10 caractères
-                    </small>
+                  {changePasswordForm.password && changePasswordForm.password.length < 10 && (
+                    <small className="provider-profile__field-error">Au moins 10 caractères</small>
                   )}
                 </div>
                 <div className={`provider-profile__field ${changePasswordForm.password !== changePasswordForm.confirm ? 'provider-profile__field--error' : ''}`}>
@@ -636,26 +810,44 @@ export function ProviderProfilePage() {
         </aside>
       </div>
 
+      {error ? <ErrorMessage>{error}</ErrorMessage> : null}
+
       {cropOpen ? (
-        <div className="provider-profile__crop-overlay" role="dialog" aria-modal="true">
+        <div className="provider-profile__crop-overlay" role="dialog" aria-modal="true" aria-label="Recadrer la photo">
           <div className="provider-profile__crop-modal">
             <h3>Recadrer la photo</h3>
-            <div className="provider-profile__crop-frame">
+            <p className="provider-card-note">Glissez l&apos;image pour la repositionner, puis ajustez le zoom.</p>
+            <div
+              className="provider-profile__crop-frame"
+              onPointerDown={onCropPointerDown}
+              onPointerMove={onCropPointerMove}
+              onPointerUp={onCropPointerUp}
+              onPointerCancel={onCropPointerUp}
+            >
               {cropSrc ? (
                 <img
                   ref={cropImageRef}
                   src={cropSrc}
                   alt="Aperçu"
+                  draggable={false}
                   style={{ transform: `translate(${cropX}px, ${cropY}px) scale(${cropZoom})`, transformOrigin: 'center center' }}
                 />
               ) : null}
             </div>
-            <label>Zoom <input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={(e) => setCropZoom(Number(e.target.value))} /></label>
-            <label>Horizontal <input type="range" min="-128" max="128" step="1" value={cropX} onChange={(e) => setCropX(Number(e.target.value))} /></label>
-            <label>Vertical <input type="range" min="-128" max="128" step="1" value={cropY} onChange={(e) => setCropY(Number(e.target.value))} /></label>
+            <label className="provider-crop-slider">Zoom
+              <input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={(e) => setCropZoom(Number(e.target.value))} />
+            </label>
+            <label className="provider-crop-slider">Horizontal
+              <input type="range" min="-140" max="140" step="1" value={cropX} onChange={(e) => setCropX(Number(e.target.value))} />
+            </label>
+            <label className="provider-crop-slider">Vertical
+              <input type="range" min="-140" max="140" step="1" value={cropY} onChange={(e) => setCropY(Number(e.target.value))} />
+            </label>
             <div className="provider-profile__crop-actions">
               <button type="button" className="btn btn--secondary" onClick={closeCrop}>Annuler</button>
-              <button type="button" className="btn btn--primary" onClick={() => void saveCroppedAvatar()} disabled={saving}>{saving ? 'Enregistrement...' : 'Enregistrer'}</button>
+              <button type="button" className="btn btn--primary" onClick={() => void saveCroppedAvatar()} disabled={saving}>
+                {saving ? 'Enregistrement...' : 'Enregistrer la photo'}
+              </button>
             </div>
           </div>
         </div>

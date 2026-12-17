@@ -175,6 +175,10 @@ providersRouter.get('/me', authenticate, async (req, res) => {
     [userId],
   );
   const details = account?.profile_details ?? null;
+  const kycCase = await queryOne<{ status: string }>(
+    "SELECT status FROM kyc_cases WHERE user_id = ? AND case_type = 'provider' ORDER BY id DESC LIMIT 1",
+    [userId],
+  );
   const realizations = profile?.id
     ? await query(
         `SELECT r.id, r.title, r.description, r.created_at, f.public_id AS photo_public_id
@@ -191,6 +195,7 @@ providersRouter.get('/me', authenticate, async (req, res) => {
     serviceAreas: areas,
     eligibility,
     isVisible: profile ? Boolean(profile.is_visible) : true,
+    kycStatus: kycCase?.status ?? null,
     avatarUrl: account?.avatar_url ?? null,
     realizations: realizations.map((r: any) => ({
       id: Number(r.id),
@@ -303,10 +308,25 @@ providersRouter.put('/me', authenticate, validate(profileSchema), async (req, re
     if (body.achievements !== undefined) professional.achievements = body.achievements;
     if (body.availability !== undefined) professional.availability = body.availability;
     if (Object.keys(professional).length > 0) {
-      await conn.query(
-        'UPDATE users SET profile_details = JSON_MERGE_PATCH(COALESCE(profile_details, JSON_OBJECT()), ?) WHERE id = ?',
-        [JSON.stringify({ professional }), auth.id],
-      );
+      // Fusion en profondeur : les sous-champs de `professional` non transmis
+      // (qualifications, expériences, disponibilité…) et les autres clés de
+      // profile_details restent conservés (aucune perte après actualisation).
+      const [detailRows] = await conn.query('SELECT profile_details FROM users WHERE id = ?', [auth.id]);
+      const rawDetails = (detailRows as any[])?.[0]?.profile_details;
+      let details: Record<string, unknown> = {};
+      if (rawDetails) {
+        if (typeof rawDetails === 'string') {
+          try { details = JSON.parse(rawDetails) as Record<string, unknown>; } catch { details = {}; }
+        } else if (typeof rawDetails === 'object') {
+          details = { ...(rawDetails as Record<string, unknown>) };
+        }
+      }
+      const currentProfessional =
+        details.professional && typeof details.professional === 'object'
+          ? (details.professional as Record<string, unknown>)
+          : {};
+      details.professional = { ...currentProfessional, ...professional };
+      await conn.query('UPDATE users SET profile_details = ? WHERE id = ?', [JSON.stringify(details), auth.id]);
     }
     const profileRow = await queryOne<{ id: number }>(
       'SELECT id FROM provider_profiles WHERE user_id = ?',
