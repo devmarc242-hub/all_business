@@ -34,8 +34,10 @@ export async function saveStoredFileContent(publicId: string, diskPath: string):
        ON CONFLICT (file_id) DO UPDATE SET data = EXCLUDED.data`,
       [data, publicId],
     );
-  } catch {
-    // Repli disque conservé : l'upload reste disponible sur l'instance courante.
+  } catch (err) {
+    // Repli disque conservé : l'upload reste disponible sur l'instance courante,
+    // mais l'échec est journalisé pour pouvoir être diagnostiqué sur Render.
+    console.error('[file-storage] échec de la copie persistante', publicId, err instanceof Error ? err.message : err);
   }
 }
 
@@ -52,7 +54,8 @@ export async function readStoredFileContent(publicId?: string | null): Promise<B
     );
     if (!row?.data) return null;
     return Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data as any);
-  } catch {
+  } catch (err) {
+    console.error('[file-storage] échec de la lecture persistante', publicId, err instanceof Error ? err.message : err);
     return null;
   }
 }

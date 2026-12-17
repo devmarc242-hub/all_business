@@ -553,8 +553,10 @@ interface PublicProviderRow {
 }
 
 function publicProviderName(row: PublicProviderRow): string {
+  // Le nom et prénom de la personne restent TOUJOURS prioritaires : le nom de
+  // l'entreprise ne doit jamais remplacer l'identité du prestataire.
   const person = `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim();
-  return row.legal_name || row.business_name || person || row.public_id;
+  return person || row.legal_name || row.business_name || row.public_id;
 }
 
 /** Construit la fiche publique à partir des lignes lues (aucun champ privé). */

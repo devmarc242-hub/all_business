@@ -161,8 +161,9 @@ export function ProviderPublicPage() {
                   <span className="ab-profile__label">PROFIL PROFESSIONNEL</span>
                   <h1>{name}</h1>
                   <div className="ab-profile__job">{providerJob(provider)}</div>
-                  {location ? <div className="ab-profile__location">⌖ {location}</div> : null}
                   {company ? <div className="ab-profile__company">Entreprise : <b>{company}</b></div> : null}
+                  {provider.bio ? <p className="ab-profile__bio">{provider.bio}</p> : null}
+                  {location ? <div className="ab-profile__location">⌖ {location}</div> : null}
                   <div className="ab-profile__rating">
                     <span className="ab-stars">{provider.kycStatus === 'approved' ? '✓' : '•'}</span>{' '}
                     {provider.kycStatus === 'approved' ? 'Profil vérifié' : 'Profil en cours de vérification'}
@@ -173,7 +174,6 @@ export function ProviderPublicPage() {
                       <> · {reviews.length} avis client{reviews.length > 1 ? 's' : ''}</>
                     ) : null}
                   </div>
-                  {provider.bio ? <p className="ab-profile__bio">{provider.bio}</p> : null}
                 </div>
               </article>
 
