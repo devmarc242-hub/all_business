@@ -876,6 +876,51 @@ export async function confirmEmailChange(actor: Actor, code: string) {
 }
 
 /**
+ * Changement d'adresse e-mail de l'administrateur : confirmation par le mot de
+ * passe actuel, puis enregistrement immédiat (aucun code externe requis).
+ */
+export async function changeAdminEmail(
+  actor: Actor,
+  input: { currentPassword: string; newEmail: string },
+) {
+  const admin = await queryOne<{ x: number }>(
+    "SELECT 1 AS x FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.code = 'admin'",
+    [actor.id],
+  );
+  if (!admin) throw AppError.forbidden('Réservé à l administrateur');
+
+  const user = await queryOne<{ password_hash: string }>(
+    'SELECT password_hash FROM users WHERE id = ?',
+    [actor.id],
+  );
+  if (!user) throw AppError.notFound('Compte introuvable');
+  const passwordOk = await verifyPassword(input.currentPassword, user.password_hash);
+  if (!passwordOk) throw AppError.unauthorized('Mot de passe actuel incorrect');
+
+  const newEmail = input.newEmail.trim().toLowerCase();
+  const duplicate = await queryOne<{ id: number }>(
+    'SELECT id FROM users WHERE LOWER(email) = ? AND id <> ? LIMIT 1',
+    [newEmail, actor.id],
+  );
+  if (duplicate) throw AppError.conflict('Un compte existe déjà avec cette adresse e-mail');
+
+  await execute(
+    null,
+    'UPDATE users SET email = ?, pending_email = NULL, email_verified_at = NOW() WHERE id = ?',
+    [newEmail, actor.id],
+  );
+  await audit({
+    actorId: actor.id,
+    actorLabel: actor.publicId,
+    action: 'users.email_changed',
+    entityType: 'user',
+    entityId: actor.publicId,
+    reason: 'Changement d adresse e-mail administrateur',
+  });
+  return { changed: true, email: newEmail };
+}
+
+/**
  * Photo de profil (étape 1 — §5.1) : les informations du fichier privé conformées
  * au titulaire ; le fichier n'est JAMAIS servi publiquement (espace privé, §17.5).
  */

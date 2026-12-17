@@ -162,6 +162,11 @@ usersRouter.post('/me/email/confirm', validate(emailChangeConfirmSchema), async 
   ok(res, await service.confirmEmailChange(actor(req), req.body.code));
 });
 
+/** POST /api/v1/users/me/email/admin — changement direct d'e-mail de l'administrateur. */
+usersRouter.post('/me/email/admin', validate(emailChangeRequestSchema), async (req, res) => {
+  ok(res, await service.changeAdminEmail(actor(req), req.body));
+});
+
 /** GET /api/v1/users/:publicId — fiche détaillée (nom, prénom, âge, photo, coordonnées). */
 usersRouter.get(
   '/:publicId',

@@ -380,6 +380,9 @@ export const usersApi = {
     apiRequest<{ sent: boolean; pendingEmail?: string }>('/users/me/email/request', { method: 'POST', body: { currentPassword, newEmail } }),
   confirmEmailChange: (code: string) =>
     apiRequest<{ changed: boolean; email: string }>('/users/me/email/confirm', { method: 'POST', body: { code } }),
+  /** Changement direct de l'adresse e-mail de l'administrateur (mot de passe actuel exigé). */
+  changeAdminEmail: (currentPassword: string, newEmail: string) =>
+    apiRequest<{ changed: boolean; email: string }>('/users/me/email/admin', { method: 'POST', body: { currentPassword, newEmail } }),
   roles: () => apiRequest<{ code: string; label: string }[]>('/roles'),
   permissions: () => apiRequest<{ code: string; description: string }[]>('/roles/permissions'),
 };

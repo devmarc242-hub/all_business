@@ -47,7 +47,6 @@ export function AccountSettingsPage() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [adminEmailNew, setAdminEmailNew] = useState('');
   const [adminCurrentPwd, setAdminCurrentPwd] = useState('');
-  const [adminEmailCode, setAdminEmailCode] = useState('');
   const [adminEmailBusy, setAdminEmailBusy] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoBusy, setLogoBusy] = useState(false);
@@ -373,42 +372,19 @@ export function AccountSettingsPage() {
                   setError('');
                   setInfo('');
                   try {
-                    await usersApi.requestEmailChange(adminCurrentPwd, adminEmailNew.trim());
-                    setInfo('Un code de vérification a été envoyé à la nouvelle adresse e-mail.');
-                  } catch (err) {
-                    setError(err instanceof ApiError ? err.message : 'Demande de changement d’e-mail impossible.');
-                  } finally {
-                    setAdminEmailBusy(false);
-                  }
-                }}
-              >
-                Demander le changement d’e-mail
-              </Button>
-            </div>
-            <Input label="Code de vérification reçu" value={adminEmailCode} onChange={setAdminEmailCode} />
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button
-                variant="secondary"
-                disabled={adminEmailBusy || !adminEmailCode.trim()}
-                onClick={async () => {
-                  setAdminEmailBusy(true);
-                  setError('');
-                  setInfo('');
-                  try {
-                    const res = await usersApi.confirmEmailChange(adminEmailCode.trim());
+                    const res = await usersApi.changeAdminEmail(adminCurrentPwd, adminEmailNew.trim());
                     await refresh();
                     setInfo(`Adresse e-mail modifiée : ${res.email}`);
                     setAdminEmailNew('');
                     setAdminCurrentPwd('');
-                    setAdminEmailCode('');
                   } catch (err) {
-                    setError(err instanceof ApiError ? err.message : 'Confirmation impossible.');
+                    setError(err instanceof ApiError ? err.message : 'Modification de l’adresse e-mail impossible.');
                   } finally {
                     setAdminEmailBusy(false);
                   }
                 }}
               >
-                Confirmer le changement d’e-mail
+                Enregistrer la nouvelle adresse e-mail
               </Button>
               <Button variant="secondary" onClick={() => setPasswordOpen(true)}>Changer le mot de passe</Button>
             </div>
