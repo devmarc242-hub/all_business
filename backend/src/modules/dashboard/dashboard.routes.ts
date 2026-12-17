@@ -164,7 +164,7 @@ dashboardRouter.get('/admin', requirePermission('users.manage'), async (req, res
   const days = [7, 14, 30, 90].includes(requestedDays) ? requestedDays : SERIES_DAYS;
   const [usersByType, requestsByStatus, missionsByStatus, publications, depositSplit, recent, requestsEvolution, missionsEvolution] =
     await Promise.all([
-      countBy("SELECT account_type AS label, COUNT(*) AS n FROM users u WHERE u.status <> 'deleted' AND NOT (u.account_type = 'internal' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'admin')) GROUP BY account_type"),
+      countBy("SELECT account_type AS label, COUNT(*) AS n FROM users u WHERE u.status <> 'deleted' AND u.account_type <> 'internal' AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'admin') GROUP BY account_type"),
       countBy('SELECT status AS label, COUNT(*) AS n FROM service_requests GROUP BY status'),
       countBy('SELECT status AS label, COUNT(*) AS n FROM missions GROUP BY status'),
       countBy('SELECT status AS label, COUNT(*) AS n FROM products GROUP BY status'),
@@ -196,7 +196,8 @@ dashboardRouter.get('/admin', requirePermission('users.manage'), async (req, res
     active: number; internal: number; suspended: number; kycPending: number; publicationsPending: number;
   }>(
     `SELECT
-       (SELECT COUNT(*) FROM users) AS users,
+       (SELECT COUNT(*) FROM users u WHERE u.status <> 'deleted' AND u.account_type <> 'internal'
+         AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'admin')) AS users,
        (SELECT COUNT(*) FROM service_requests) AS requests,
        (SELECT COUNT(*) FROM missions) AS missions,
        (SELECT COUNT(*) FROM users WHERE account_type = 'provider') AS providers,

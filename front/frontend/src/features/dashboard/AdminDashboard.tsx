@@ -72,7 +72,6 @@ export function AdminDashboard() {
   const distribution = useMemo(() => {
     if (!data) return [] as { name: string; value: number }[];
     return [
-      { name: 'Comptes internes', value: data.usersByType.internal ?? 0 },
       { name: 'Clients particuliers', value: data.usersByType.individual ?? 0 },
       { name: 'Clients entreprises', value: data.usersByType.company ?? 0 },
       { name: 'Prestataires', value: data.usersByType.provider ?? 0 },
@@ -141,7 +140,7 @@ export function AdminDashboard() {
           <div className="admin-card__head">
             <div>
               <h2 className="admin-card__title">Répartition des utilisateurs</h2>
-              <span className="admin-card__hint">Comptes enregistrés, tous profils</span>
+              <span className="admin-card__hint">Utilisateurs inscrits, hors comptes internes</span>
             </div>
             <span className="admin-card__hint">{donutTotal.toLocaleString('fr-FR')} compte(s)</span>
           </div>
